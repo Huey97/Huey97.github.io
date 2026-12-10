@@ -314,8 +314,11 @@ html[data-ui-lang="zh"] [data-lang="en"] { display: none !important; }
 }
 
 html[data-ui-lang="zh"] .hero h1 {
+  font-size: min(66px, calc((100vw - 36px) / 14.8));
   line-height: 1.14;
   letter-spacing: -0.015em;
+  max-width: none;
+  white-space: nowrap;
 }
 html[data-ui-lang="zh"] .section h2,
 html[data-ui-lang="zh"] .cta h2 { letter-spacing: -0.015em; }
