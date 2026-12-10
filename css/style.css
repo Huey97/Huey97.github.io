@@ -775,15 +775,6 @@ html[data-ui-lang="zh"] .project-top h3 { letter-spacing: -0.005em; }
   margin-top: 16px;
 }
 .project-actions .btn { padding: 7px 14px; font-size: 13px; }
-.project-textlink {
-  margin-left: 4px;
-  font-size: 13px;
-  color: var(--muted);
-  text-decoration: none;
-  border-bottom: 1px solid var(--border-strong);
-  padding-bottom: 1px;
-}
-.project-textlink:hover { color: var(--text); }
 
 .project-meta {
   display: flex;
