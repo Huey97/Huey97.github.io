@@ -16,8 +16,9 @@
 
   <p>
     <a href="https://huey97.github.io">Live site</a> ·
-    <a href="https://huey97.github.io/#playground">SQL playground</a> ·
+    <a href="https://huey97.github.io/">SQL playground</a> ·
     <a href="https://huey97.github.io/articles/databricks-lakebase.html">Lakebase article</a> ·
+    <a href="https://huey97.github.io/articles/duckdb-postgres-lakehouse.html">DuckDB &amp; lakehouse survey</a> ·
     <a href="https://github.com/Huey97/spine-epub-reader">Spine EPUB Reader</a>
   </p>
 </div>
@@ -33,10 +34,10 @@ A bilingual, Notion-inspired personal site with a **real SQL playground**: Postg
 - **Inline SQL playground** — switch between PostgreSQL and DuckDB without leaving the page. Edit SQL and press **Run** (or `Ctrl/⌘ + Enter`). PostgreSQL runs on the **simple query protocol**, so multi-statement scripts and DDL work; SELECT results render as tables with right-aligned numerics.
 - **Remote data, real queries** — the *Remote CSV* example fetches the Iris dataset from public mirrors and registers it inside DuckDB.
 - **Private by default** — queries execute locally inside WebAssembly; your data never leaves the page.
-- **Bilingual by construction** — EN / 中文 toggle for every piece of copy, including dynamic playground status text.
+- **Bilingual throughout** — EN / 中文 toggle for every piece of copy, including dynamic playground status text.
 - **Light & dark themes** — warm paper light theme and a matching warm-dark theme, persisted in `localStorage`.
 - **Real community work** — a merged DuckDB patch and two credited PostgreSQL bug reports, linked to upstream.
-- **A writing space** — long-form notes on database architecture, starting with a deep dive into Databricks Lakebase.
+- **A writing space** — long-form notes on database architecture: a DuckDB survey and a Databricks Lakebase deep dive.
 - **Resilient engine delivery** — engines load from the fastest reachable npm mirror (`npmmirror` / `unpkg` / `jsDelivr`), with vendored copies as an offline fallback.
 
 ## The playground
@@ -55,11 +56,15 @@ A bilingual, Notion-inspired personal site with a **real SQL playground**: Postg
 
 ## Writing
 
+**[DuckDB 接入 PostgreSQL 与湖仓的几种方式](https://huey97.github.io/articles/duckdb-postgres-lakehouse.html)** · 2026-12-10 · 中文
+
+A long survey of how DuckDB plugs into PostgreSQL and the lakehouse — pg_duckdb, pg_mooncake, rds_duckdb, Lakebase/LTAP, open table formats, Catalog, Flink/Spark and Ray — organised around each component's role, background and design trade-offs, with first-party docs, papers and widely-read posts. Includes ADBC, Quack and DuckDB Scales (distributed MPP) notes.
+
 <p align="center"><a href="https://huey97.github.io/articles/databricks-lakebase.html"><img src="assets/article.png" alt="Databricks Lakebase article" width="880"></a></p>
 
 **[Databricks Lakebase：把 PostgreSQL 事务接入湖仓](https://huey97.github.io/articles/databricks-lakebase.html)** · 2026-12-10 · 中文
 
-A long-form note on how Databricks Lakebase connects PostgreSQL transactions to the lakehouse: Neon's storage-compute separation, LTAP's storage-level transcoding, and the read paths — Lakehouse//RT, Synced Tables and CDF — with their visibility, permission and cost trade-offs. Rendered from a Markdown source with a client-side TOC, reading progress and a hand-drawn architecture diagram.
+A focused deep dive on Databricks Lakebase: Neon's storage-compute separation, LTAP's storage-level transcoding, and the read paths — Lakehouse//RT, Synced Tables and CDF — with their visibility, permission and cost trade-offs.
 
 ## Featured tool — Spine EPUB Reader
 
@@ -89,8 +94,10 @@ HTML · CSS (custom properties, no framework) · vanilla JavaScript (ES2022) · 
 .
 ├── index.html              # Homepage, bilingual via data-lang spans
 ├── articles/
-│   ├── databricks-lakebase.html   # Article page shell
-│   └── databricks-lakebase.md     # Article source (rendered by Marked)
+│   ├── duckdb-postgres-lakehouse.html   # Survey article shell
+│   ├── duckdb-postgres-lakehouse.md     # Survey source (role / background / trade-offs + references)
+│   ├── databricks-lakebase.html         # Lakebase deep-dive shell
+│   └── databricks-lakebase.md           # Lakebase deep-dive source
 ├── css/style.css           # Design tokens, layout, light/dark themes
 ├── css/article.css         # Long-form reading layout
 ├── js/main.js              # Theme & language toggles, nav, scroll reveal

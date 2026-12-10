@@ -78,54 +78,102 @@
   var tocEl = document.getElementById('article-toc');
   if (!mount) return;
 
-  var DIAGRAM = [
-    '<svg viewBox="0 0 960 330" role="img" aria-label="Lakebase 架构示意">',
-    '<defs><marker id="fd-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z"></path></marker></defs>',
-    '<rect class="fd-cluster" x="365" y="36" width="350" height="262" rx="14"></rect>',
-    '<text class="fd-sub" x="383" y="60">Lakebase 存储层</text>',
-    '<rect class="fd-cluster" x="745" y="36" width="195" height="262" rx="14"></rect>',
-    '<text class="fd-sub" x="763" y="60">Databricks 湖仓</text>',
-    '<rect class="fd-node" x="20" y="138" width="108" height="50" rx="10"></rect>',
-    '<text class="fd-text" x="74" y="161" text-anchor="middle">应用 / Agent</text>',
-    '<text class="fd-sub" x="74" y="178" text-anchor="middle">SQL</text>',
-    '<rect class="fd-core" x="170" y="96" width="154" height="62" rx="10"></rect>',
-    '<text class="fd-text" x="247" y="121" text-anchor="middle">PG 计算节点</text>',
-    '<text class="fd-sub" x="247" y="139" text-anchor="middle">事务 / 查询</text>',
-    '<rect class="fd-node" x="170" y="226" width="154" height="50" rx="10"></rect>',
-    '<text class="fd-text" x="247" y="248" text-anchor="middle">只读 / 分支计算</text>',
-    '<text class="fd-sub" x="247" y="265" text-anchor="middle">同分支 reader</text>',
-    '<rect class="fd-data" x="390" y="74" width="136" height="58" rx="10"></rect>',
-    '<text class="fd-text" x="458" y="98" text-anchor="middle">Safekeeper 多数派</text>',
-    '<text class="fd-sub" x="458" y="116" text-anchor="middle">WAL 持久化</text>',
-    '<rect class="fd-data" x="590" y="74" width="100" height="58" rx="10"></rect>',
-    '<text class="fd-text" x="640" y="98" text-anchor="middle">对象存储</text>',
-    '<text class="fd-sub" x="640" y="116" text-anchor="middle">持久化</text>',
-    '<rect class="fd-core" x="390" y="178" width="150" height="58" rx="10"></rect>',
-    '<text class="fd-text" x="465" y="202" text-anchor="middle">Pageserver</text>',
-    '<text class="fd-sub" x="465" y="220" text-anchor="middle">物化页面 / LSN</text>',
-    '<rect class="fd-node" x="765" y="70" width="155" height="50" rx="10"></rect>',
-    '<text class="fd-text" x="842" y="92" text-anchor="middle">Unity Catalog</text>',
-    '<text class="fd-sub" x="842" y="109" text-anchor="middle">目录 / 授权</text>',
-    '<rect class="fd-core" x="765" y="183" width="155" height="66" rx="10"></rect>',
-    '<text class="fd-text" x="842" y="208" text-anchor="middle">Lakehouse//RT</text>',
-    '<text class="fd-sub" x="842" y="226" text-anchor="middle">独立分析计算 · Beta</text>',
-    '<path class="fd-line" d="M128,157 L150,157 L150,127 L166,127" marker-end="url(#fd-arrow)"></path>',
-    '<text class="fd-label" x="139" y="148" text-anchor="middle">SQL</text>',
-    '<path class="fd-line" d="M324,120 L386,120" marker-end="url(#fd-arrow)"></path>',
-    '<text class="fd-label" x="355" y="111" text-anchor="middle">WAL</text>',
-    '<path class="fd-line" d="M458,132 L458,174" marker-end="url(#fd-arrow)"></path>',
-    '<text class="fd-label" x="466" y="155">消费 WAL</text>',
-    '<path class="fd-line" d="M516,178 L600,138" marker-end="url(#fd-arrow)"></path>',
-    '<text class="fd-label" x="552" y="152" text-anchor="middle">持久化</text>',
-    '<path class="fd-line" d="M388,192 L340,192 L340,154 L328,154" marker-end="url(#fd-arrow)"></path>',
-    '<text class="fd-label" x="344" y="183">页面 / LSN</text>',
-    '<path class="fd-line" d="M388,224 L340,224 L340,250 L328,250" marker-end="url(#fd-arrow)"></path>',
-    '<path class="fd-line" d="M540,207 H720 V216 H761" marker-end="url(#fd-arrow)"></path>',
-    '<text class="fd-label" x="590" y="198" text-anchor="middle">快照 + 近期变更</text>',
-    '<path class="fd-line" d="M842,120 L842,179" marker-end="url(#fd-arrow)"></path>',
-    '<text class="fd-label" x="850" y="152">权限 / 凭据</text>',
-    '</svg>'
-  ].join('');
+  var mdFile = document.body.dataset.md || 'databricks-lakebase.md';
+  var diagramKey = document.body.dataset.diagram || 'lakebase';
+
+  var DIAGRAMS = {
+    lakebase: [
+      '<svg viewBox="0 0 960 330" role="img" aria-label="Lakebase 架构示意">',
+      '<defs><marker id="fd-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z"></path></marker></defs>',
+      '<rect class="fd-cluster" x="365" y="36" width="350" height="262" rx="14"></rect>',
+      '<text class="fd-sub" x="383" y="60">Lakebase 存储层</text>',
+      '<rect class="fd-cluster" x="745" y="36" width="195" height="262" rx="14"></rect>',
+      '<text class="fd-sub" x="763" y="60">Databricks 湖仓</text>',
+      '<rect class="fd-node" x="20" y="138" width="108" height="50" rx="10"></rect>',
+      '<text class="fd-text" x="74" y="161" text-anchor="middle">应用 / Agent</text>',
+      '<text class="fd-sub" x="74" y="178" text-anchor="middle">SQL</text>',
+      '<rect class="fd-core" x="170" y="96" width="154" height="62" rx="10"></rect>',
+      '<text class="fd-text" x="247" y="121" text-anchor="middle">PG 计算节点</text>',
+      '<text class="fd-sub" x="247" y="139" text-anchor="middle">事务 / 查询</text>',
+      '<rect class="fd-node" x="170" y="226" width="154" height="50" rx="10"></rect>',
+      '<text class="fd-text" x="247" y="248" text-anchor="middle">只读 / 分支计算</text>',
+      '<text class="fd-sub" x="247" y="265" text-anchor="middle">同分支 reader</text>',
+      '<rect class="fd-data" x="390" y="74" width="136" height="58" rx="10"></rect>',
+      '<text class="fd-text" x="458" y="98" text-anchor="middle">Safekeeper 多数派</text>',
+      '<text class="fd-sub" x="458" y="116" text-anchor="middle">WAL 持久化</text>',
+      '<rect class="fd-data" x="590" y="74" width="100" height="58" rx="10"></rect>',
+      '<text class="fd-text" x="640" y="98" text-anchor="middle">对象存储</text>',
+      '<text class="fd-sub" x="640" y="116" text-anchor="middle">持久化</text>',
+      '<rect class="fd-core" x="390" y="178" width="150" height="58" rx="10"></rect>',
+      '<text class="fd-text" x="465" y="202" text-anchor="middle">Pageserver</text>',
+      '<text class="fd-sub" x="465" y="220" text-anchor="middle">物化页面 / LSN</text>',
+      '<rect class="fd-node" x="765" y="70" width="155" height="50" rx="10"></rect>',
+      '<text class="fd-text" x="842" y="92" text-anchor="middle">Unity Catalog</text>',
+      '<text class="fd-sub" x="842" y="109" text-anchor="middle">目录 / 授权</text>',
+      '<rect class="fd-core" x="765" y="183" width="155" height="66" rx="10"></rect>',
+      '<text class="fd-text" x="842" y="208" text-anchor="middle">Lakehouse//RT</text>',
+      '<text class="fd-sub" x="842" y="226" text-anchor="middle">独立分析计算 · Beta</text>',
+      '<path class="fd-line" d="M128,157 L150,157 L150,127 L166,127" marker-end="url(#fd-arrow)"></path>',
+      '<text class="fd-label" x="139" y="148" text-anchor="middle">SQL</text>',
+      '<path class="fd-line" d="M324,120 L386,120" marker-end="url(#fd-arrow)"></path>',
+      '<text class="fd-label" x="355" y="111" text-anchor="middle">WAL</text>',
+      '<path class="fd-line" d="M458,132 L458,174" marker-end="url(#fd-arrow)"></path>',
+      '<text class="fd-label" x="466" y="155">消费 WAL</text>',
+      '<path class="fd-line" d="M516,178 L600,138" marker-end="url(#fd-arrow)"></path>',
+      '<text class="fd-label" x="552" y="152" text-anchor="middle">持久化</text>',
+      '<path class="fd-line" d="M388,192 L340,192 L340,154 L328,154" marker-end="url(#fd-arrow)"></path>',
+      '<text class="fd-label" x="344" y="183">页面 / LSN</text>',
+      '<path class="fd-line" d="M388,224 L340,224 L340,250 L328,250" marker-end="url(#fd-arrow)"></path>',
+      '<path class="fd-line" d="M540,207 H720 V216 H761" marker-end="url(#fd-arrow)"></path>',
+      '<text class="fd-label" x="590" y="198" text-anchor="middle">快照 + 近期变更</text>',
+      '<path class="fd-line" d="M842,120 L842,179" marker-end="url(#fd-arrow)"></path>',
+      '<text class="fd-label" x="850" y="152">权限 / 凭据</text>',
+      '</svg>'
+    ].join(''),
+    rds: [
+      '<svg viewBox="0 0 900 310" role="img" aria-label="rds_duckdb 查询转发与增量同步示意">',
+      '<defs><marker id="fd-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z"></path></marker></defs>',
+      '<rect class="fd-cluster" x="168" y="26" width="712" height="256" rx="14"></rect>',
+      '<text class="fd-sub" x="186" y="50">RDS PostgreSQL 实例</text>',
+      '<rect class="fd-node" x="20" y="126" width="112" height="50" rx="10"></rect>',
+      '<text class="fd-text" x="76" y="149" text-anchor="middle">应用</text>',
+      '<text class="fd-sub" x="76" y="166" text-anchor="middle">SQL 客户端</text>',
+      '<rect class="fd-core" x="198" y="64" width="178" height="58" rx="10"></rect>',
+      '<text class="fd-text" x="287" y="89" text-anchor="middle">PG 后端</text>',
+      '<text class="fd-sub" x="287" y="107" text-anchor="middle">规划钩子 / Custom Scan</text>',
+      '<rect class="fd-data" x="198" y="190" width="152" height="58" rx="10"></rect>',
+      '<text class="fd-text" x="274" y="215" text-anchor="middle">PG 行存</text>',
+      '<text class="fd-sub" x="274" y="233" text-anchor="middle">heap + 索引</text>',
+      '<rect class="fd-node" x="400" y="198" width="156" height="48" rx="10"></rect>',
+      '<text class="fd-text" x="478" y="219" text-anchor="middle">逻辑同步 worker</text>',
+      '<text class="fd-sub" x="478" y="236" text-anchor="middle">解码 WAL / 应用增量</text>',
+      '<rect class="fd-core" x="430" y="64" width="196" height="58" rx="10"></rect>',
+      '<text class="fd-text" x="528" y="89" text-anchor="middle">连接 worker</text>',
+      '<text class="fd-sub" x="528" y="107" text-anchor="middle">DuckDB 执行</text>',
+      '<rect class="fd-data" x="700" y="190" width="156" height="58" rx="10"></rect>',
+      '<text class="fd-text" x="778" y="215" text-anchor="middle">DuckDB 列存</text>',
+      '<text class="fd-sub" x="778" y="233" text-anchor="middle">本地持久文件</text>',
+      '<path class="fd-line" d="M132,146 L160,146 L160,96 L194,96" marker-end="url(#fd-arrow)"></path>',
+      '<text class="fd-label" x="150" y="132" text-anchor="middle">SQL</text>',
+      '<path class="fd-line" d="M287,122 L287,186" marker-end="url(#fd-arrow)"></path>',
+      '<text class="fd-label" x="296" y="158">执行或回退</text>',
+      '<path class="fd-line" d="M376,93 L426,93" marker-end="url(#fd-arrow)"></path>',
+      '<text class="fd-label" x="401" y="83" text-anchor="middle">SELECT 转发</text>',
+      '<path class="fd-line" d="M350,192 L424,130" marker-end="url(#fd-arrow)"></path>',
+      '<text class="fd-label" x="356" y="158">初次 COPY</text>',
+      '<path class="fd-line fd-dash" d="M350,219 L396,219" marker-end="url(#fd-arrow)"></path>',
+      '<text class="fd-label" x="373" y="210" text-anchor="middle">WAL</text>',
+      '<path class="fd-line fd-dash" d="M478,194 L478,128" marker-end="url(#fd-arrow)"></path>',
+      '<text class="fd-label" x="486" y="165">写入增量</text>',
+      '<path class="fd-line" d="M626,93 L660,93 L660,210 L696,210" marker-end="url(#fd-arrow)"></path>',
+      '<text class="fd-label" x="640" y="83">读写文件</text>',
+      '</svg>'
+    ].join('')
+  };
+  var DIAGRAM_CAPTIONS = {
+    lakebase: '图：Lakebase 的 WAL → Pageserver → 对象存储链路，以及 Lakehouse//RT 按查询快照读取事务存储（依据 Databricks 文档重绘）',
+    rds: '图：rds_duckdb 的查询转发与增量同步路径（按原文重绘）'
+  };
 
   function neutraliseLocalRefs(container) {
     container.querySelectorAll('a[href]').forEach(function (a) {
@@ -158,7 +206,7 @@
       fig.tabIndex = 0;
       fig.setAttribute('role', 'region');
       fig.setAttribute('aria-label', '架构图（可横向滚动）');
-      fig.innerHTML = DIAGRAM + '<figcaption>图：Lakebase 的 WAL → Pageserver → 对象存储链路，以及 Lakehouse//RT 按查询快照读取事务存储（依据 Databricks 文档重绘）</figcaption>';
+      fig.innerHTML = (DIAGRAMS[diagramKey] || DIAGRAMS.lakebase) + '<figcaption>' + (DIAGRAM_CAPTIONS[diagramKey] || DIAGRAM_CAPTIONS.lakebase) + '</figcaption>';
       pre.replaceWith(fig);
     });
 
@@ -249,7 +297,7 @@
     });
   }
 
-  fetch('databricks-lakebase.md')
+  fetch(mdFile)
     .then(function (res) {
       if (!res.ok) throw new Error('HTTP ' + res.status);
       return res.text();
@@ -274,7 +322,7 @@
       box.className = 'article-error';
       box.textContent = '文章加载失败：' + (err && err.message ? err.message : err);
       var link = document.createElement('a');
-      link.href = 'databricks-lakebase.md';
+      link.href = mdFile;
       link.textContent = '直接阅读 Markdown 原文 →';
       mount.appendChild(box);
       mount.appendChild(link);

@@ -107,11 +107,11 @@
         <span class="announce">
           <span class="announce-tag"><span data-lang="en">Live</span><span data-lang="zh">实时</span></span>
           <span data-lang="en">Real PostgreSQL &amp; DuckDB — edit and run the query below</span>
-          <span data-lang="zh">真实的 PostgreSQL 与 DuckDB——直接改下方 SQL 并运行</span>
+          <span data-lang="zh">PostgreSQL 与 DuckDB 编译成 WebAssembly，在页面里直接跑</span>
         </span>
         <h1>
           <span data-lang="en">PostgreSQL &amp; DuckDB,<br>in depth.</span>
-          <span data-lang="zh">深入 PostgreSQL 与 DuckDB。</span>
+          <span data-lang="zh">PostgreSQL 与 DuckDB，写到源码层。</span>
         </h1>
         <p class="hero-sub">
           <span data-lang="en">I’m Song Hongyu (Huey97), a database engineer. My recent work centers on PostgreSQL and DuckDB — internals, performance, extensions, and the tooling around them.</span>
@@ -249,8 +249,8 @@
             <span data-lang="zh">我喜欢数据库工作里性能与设计交汇的部分：查询计划为什么这样选、内存去了哪里、更干净的 API 应该长什么样。工作之余我也做一些小工具，比如一个用来看技术书的 VS Code 扩展。</span>
           </p>
           <p>
-            <span data-lang="en">Every feature ultimately serves a business: some are pulled by demand — a workload that breaks, a query that must get faster — while others are pushed ahead of it, then introduced to customers who didn’t yet know they needed them. Seeing further and wider is part of the job.</span>
-            <span data-lang="zh">每一项功能最终都服务于业务：有些由需求牵引——某个负载撑不住了、某条查询必须更快；有些则走在需求前面，做好之后再介绍给当时还不知道自己需要它的客户。看得更远、更宽，本身就是这份工作的一部分。</span>
+            <span data-lang="en">Every feature ultimately serves a business: some are pulled by demand — a workload that breaks, a query that must get faster — while others are pushed ahead of it, then introduced to customers who didn’t yet know they needed them. Knowing which is which is the hard part.</span>
+            <span data-lang="zh">每一项功能最后都要落到业务上：有些由需求牵引——某个负载撑不住了、某条查询必须更快；有些则走在需求前面，做好之后再介绍给当时还不知道自己需要它的客户。难的是分清哪些是需求牵引，哪些要提前做。</span>
           </p>
         </div>
       </div>
@@ -283,7 +283,7 @@
             </p>
             <ul class="card-list">
               <li><span data-lang="en">Internals &amp; extension APIs</span><span data-lang="zh">内核与扩展 API</span></li>
-              <li><span data-lang="en">FDW &amp; ecosystem (oracle_fdw, openGauss)</span><span data-lang="zh">FDW 与生态（oracle_fdw、openGauss）</span></li>
+              <li><span data-lang="en">FDW &amp; ecosystem (oracle_fdw, openGauss)</span><span data-lang="zh">FDW 与相关项目（oracle_fdw、openGauss）</span></li>
               <li><span data-lang="en">Performance analysis &amp; tuning</span><span data-lang="zh">性能分析与调优</span></li>
             </ul>
           </article>
@@ -322,8 +322,8 @@
               <span data-lang="zh">工具工程</span>
             </h3>
             <p>
-              <span data-lang="en">The supporting cast: C/C++, Python, Linux, and a habit of profiling first — then shipping small tools that make daily work better.</span>
-              <span data-lang="zh">周边工程：C/C++、Python 与 Linux，以及先做性能剖析的习惯——然后把改善日常工作的小工具做出来。</span>
+              <span data-lang="en">The supporting cast: C/C++, Python, Linux, and a habit of profiling first — then shipping the small tools I use myself.</span>
+              <span data-lang="zh">周边工程：C/C++、Python 与 Linux，以及先做性能剖析的习惯——然后把真正用得上的小工具做出来。</span>
             </p>
             <ul class="card-list">
               <li><span data-lang="en">C / C++ / Python</span><span data-lang="zh">C / C++ / Python</span></li>
@@ -410,7 +410,7 @@
             </div>
             <p>
               <span data-lang="en">Forks and experiments across the PostgreSQL world: foreign data wrappers, kernel reading, and related projects.</span>
-              <span data-lang="zh">PostgreSQL 生态里的 fork 与实验：外部数据包装器、内核阅读与相关项目。</span>
+              <span data-lang="zh">PostgreSQL 这边的 fork 与实验：外部数据包装器、内核阅读与相关项目。</span>
             </p>
             <div class="project-links">
               <a href="https://github.com/Huey97/oracle_fdw" target="_blank" rel="noopener">oracle_fdw</a>
@@ -439,6 +439,24 @@
         </p>
 
         <div class="writing-list reveal">
+          <a class="writing-card" href="articles/duckdb-postgres-lakehouse.html">
+            <div class="writing-card-head">
+              <span class="writing-meta">2026-12-10 · DuckDB · PostgreSQL · Lakehouse <span class="writing-lang">中文</span></span>
+              <svg class="arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M7 17L17 7"/><path d="M8 7h9v9"/>
+              </svg>
+            </div>
+            <h3>DuckDB 接入 PostgreSQL 与湖仓的几种方式</h3>
+            <p>
+              <span data-lang="en">From pg_duckdb, pg_mooncake and rds_duckdb to Lakebase/LTAP, open table formats, Catalog, Flink and Ray — how DuckDB plugs into PostgreSQL and the lakehouse, with first-party references.</span>
+              <span data-lang="zh">从 pg_duckdb、pg_mooncake、rds_duckdb 到 Lakebase/LTAP、开放表格式、Catalog、Flink 与 Ray：DuckDB 如何接入 PostgreSQL 与湖仓，附一手文档与热门文章。</span>
+            </p>
+            <span class="writing-cta">
+              <span data-lang="en">Read the survey</span>
+              <span data-lang="zh">读综述</span>
+              →
+            </span>
+          </a>
           <a class="writing-card" href="articles/databricks-lakebase.html">
             <div class="writing-card-head">
               <span class="writing-meta">2026-12-10 · Databricks · Lakebase · PostgreSQL <span class="writing-lang">中文</span></span>
@@ -452,8 +470,8 @@
               <span data-lang="zh">从 Neon 的存算分离、LTAP 的存储层转码，到 Lakehouse//RT、Synced Tables 与 CDF —— 事务数据怎样分别抵达在线查询与分析侧。</span>
             </p>
             <span class="writing-cta">
-              <span data-lang="en">Read the article</span>
-              <span data-lang="zh">阅读全文</span>
+              <span data-lang="en">Read the deep dive</span>
+              <span data-lang="zh">读这篇笔记</span>
               →
             </span>
           </a>
