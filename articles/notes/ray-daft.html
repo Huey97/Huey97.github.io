@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-ui-lang="zh">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ray 与 Daft：异构批处理 — Song Hongyu</title>
+  <meta name="description" content="Task/Actor、Ray Data 的流水线、Daft 的 Swordfish/Flotilla，以及用 DuckDB 替换哪些阶段。 独立专题笔记，作者 Song Hongyu（Huey97）。">
+  <meta name="theme-color" content="#FFFFFF" id="theme-color">
+  <link rel="canonical" href="https://huey97.github.io/articles/notes/ray-daft.html">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="Ray 与 Daft：异构批处理">
+  <meta property="og:description" content="Task/Actor、Ray Data 的流水线、Daft 的 Swordfish/Flotilla，以及用 DuckDB 替换哪些阶段。 独立专题笔记，作者 Song Hongyu（Huey97）。">
+  <meta property="og:url" content="https://huey97.github.io/articles/notes/ray-daft.html">
+  <meta name="twitter:card" content="summary">
+  <link rel="icon" type="image/svg+xml" href="../../favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <script>
+    (function () {
+      var d = document.documentElement;
+      try {
+        var t = localStorage.getItem('theme');
+        if (t !== 'dark' && t !== 'light') {
+          t = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        }
+        d.dataset.theme = t;
+      } catch (e) { d.dataset.theme = 'light'; }
+      var themeMeta = document.getElementById('theme-color');
+      if (themeMeta) themeMeta.setAttribute('content', d.dataset.theme === 'dark' ? '#191919' : '#FFFFFF');
+      try {
+        var l = localStorage.getItem('lang');
+        if (l !== 'en' && l !== 'zh') l = 'zh';
+        d.dataset.uiLang = l;
+        d.lang = 'zh-CN';
+      } catch (e) { d.dataset.uiLang = 'zh'; }
+    })();
+  </script>
+  <link rel="stylesheet" href="../../css/style.css">
+  <link rel="stylesheet" href="../../css/article.css">
+</head>
+<body class="article-page-body" data-md="ray-daft.md">
+  <a class="skip-link" href="#main">
+    <span data-lang="en">Skip to content</span>
+    <span data-lang="zh">跳到正文</span>
+  </a>
+  <div class="article-progress" id="article-progress" aria-hidden="true"></div>
+
+  <header class="site-header" id="site-header">
+    <div class="container nav">
+      <a class="brand" href="../../index.html" aria-label="Song Hongyu — home">
+        <span class="brand-mark" aria-hidden="true">H</span>
+        <span class="brand-name">Huey97</span>
+      </a>
+      <nav class="nav-links" id="nav-links" aria-label="Main">
+        <a href="../../index.html"><span data-lang="en">Home</span><span data-lang="zh">首页</span></a>
+        <a href="../index.html"><span data-lang="en">Writing</span><span data-lang="zh">文章</span></a>
+        <a href="../../index.html#projects"><span data-lang="en">Projects</span><span data-lang="zh">项目</span></a>
+      </nav>
+      <div class="nav-actions">
+        <div class="lang-switch" role="group" aria-label="Language / 语言">
+          <button type="button" class="lang-btn" data-set-lang="en" aria-pressed="false">EN</button>
+          <button type="button" class="lang-btn" data-set-lang="zh" aria-pressed="true">中文</button>
+        </div>
+        <button type="button" class="icon-btn" id="theme-toggle" aria-label="切换到深色模式">
+          <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+          <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+        </button>
+        <button type="button" class="icon-btn menu-toggle" id="menu-toggle" aria-expanded="false" aria-controls="nav-links" aria-label="Open menu">
+          <svg class="icon-menu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+          <svg class="icon-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="article-page" id="main" tabindex="-1">
+    <div class="container article-layout">
+      <aside class="article-toc" aria-label="目录">
+        <p class="toc-head"><span data-lang="en">Contents</span><span data-lang="zh">目录</span></p>
+        <nav id="article-toc"></nav>
+      </aside>
+
+      <article class="article-body">
+        <header class="article-hero">
+          <p class="article-kicker">Notes · Ray · Daft</p>
+          <h1>Ray 与 Daft：异构批处理</h1>
+          <p class="article-deck">Task/Actor、Ray Data 的流水线、Daft 的 Swordfish/Flotilla，以及用 DuckDB 替换哪些阶段。</p>
+          <p class="article-meta">
+            <span>Song Hongyu</span>
+            <span class="article-meta-sep" aria-hidden="true">·</span>
+            <time datetime="2026-12-10">2026-12-10</time>
+            <span class="article-meta-sep" aria-hidden="true">·</span>
+            <span id="reading-time"><span data-lang="en">Computing…</span><span data-lang="zh">正在计算阅读时间…</span></span>
+          </p>
+          <ul class="article-tags"><li>Ray</li>
+            <li>Daft</li>
+            <li>DuckDB</li>
+            <li>Distributed</li></ul>
+        </header>
+
+        <div id="article-content" class="markdown-body">
+          <p class="article-loading"><span data-lang="en">Loading article…</span><span data-lang="zh">文章加载中…</span></p>
+        </div>
+        <noscript>
+          <p class="article-noscript">启用 JavaScript 可阅读排版后的全文，或直接查看 <a href="ray-daft.md">Markdown 原文</a>。</p>
+        </noscript>
+
+        <footer class="article-foot">
+          <a href="../../index.html">← <span data-lang="en">Back home</span><span data-lang="zh">返回首页</span></a>
+          <a href="../index.html"><span data-lang="en">All writing</span><span data-lang="zh">全部文章</span></a>
+          <a href="../duckdb-postgres-lakehouse.html"><span data-lang="en">Full survey</span><span data-lang="zh">完整综述</span></a>
+          <a href="ray-daft.md"><span data-lang="en">Markdown source</span><span data-lang="zh">Markdown 原文</span></a>
+        </footer>
+      </article>
+    </div>
+  </main>
+  <script src="../../vendor/marked/marked.umd.js" defer></script>
+  <script src="../../js/article.js" defer></script>
+</body>
+</html>

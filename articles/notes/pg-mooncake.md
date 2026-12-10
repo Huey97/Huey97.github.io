@@ -1,0 +1,9 @@
+## Moonlink 与 Iceberg 镜像
+
+Mooncake Labs 上游 `v0.3` 于 2026 年 11 月 29 日发布，扩展版本为 `0.3.0`。这是首次正式发布基于 Moonlink 的架构。应用写 PostgreSQL 原表，`CALL mooncake.create_table('orders_iceberg', 'orders')` 注册另一个关系作为镜像。Moonlink worker 使用初次全量复制和 PG 逻辑复制持续维护镜像，确认到复制槽的 LSN 对应已经在 Iceberg 持久化的进度。[发布与迁移说明](https://github.com/Mooncake-Labs/pg_mooncake/pull/207) · [v0.3 发布](https://github.com/Mooncake-Labs/pg_mooncake/releases/tag/v0.3) · [配置和 SQL](https://github.com/Mooncake-Labs/pg_mooncake/blob/v0.3/README.md)
+
+读镜像名时，PostgreSQL 的 Mooncake table AM 提供关系入口，依赖的 `pg_duckdb` 分支负责路由 PostgreSQL SQL，DuckDB 侧的 `mooncake` 扫描扩展通过本地 RPC 获取扫描清单，读取 Parquet 和删除信息。上游该版本固定 Mooncake Labs 的 `pg_duckdb v1.0.0-mooncake.1` 和 DuckDB `v1.4.1`，默认把镜像放在 `$PGDATA/pg_mooncake/`，文件系统版 Iceberg 是该发行版的持久化路径。读取会等待同一会话的上一次提交被应用，其他会话受复制延迟影响。[v0.3 架构](https://github.com/Mooncake-Labs/pg_mooncake/blob/v0.3/docs/ARCHITECTURE.md) · [DuckDB 扫描扩展](https://duckdb.org/community_extensions/extensions/mooncake)
+
+Mooncake 用独立镜像名和 Iceberg/Parquet 表达列存目标；以源表名查询的副本则由扩展自行维护。Mooncake v0.3 对源表结构变化、主备、类型和镜像读取权限有较严格的限制，镜像访问依赖受信角色，镜像自身的 `GRANT SELECT` 不能充当行或表级隔离。镜像与复制槽状态可用 `mooncake.list_tables()` 和 `pg_replication_slots` 观察。[v0.3 运行限制](https://github.com/Mooncake-Labs/pg_mooncake/blob/v0.3/README.md#security) · [变更记录](https://github.com/Mooncake-Labs/pg_mooncake/blob/v0.3/CHANGELOG.md)
+
+历史上的 `0.1.x` 用 `CREATE TABLE … USING columnstore` 创建可直接写入的列存主数据表，持久化采用 Parquet 和 Delta Lake。`0.3` 改为以原生 PG 表为主数据并同步到 Iceberg，迁移需要先导出旧表数据。Pigsty 的 PGSTY 分支有独立的发布和依赖矩阵。2025 年 10 月 1 日 Databricks 公布收购 Mooncake Labs。2026 年 12 月 1 日 Neon 宣布其托管环境对 `pg_mooncake` 和 `pg_duckdb` 停止新安装，存量安装可继续使用，GitHub 项目继续接受社区贡献。[历史版本](https://github.com/Mooncake-Labs/pg_mooncake/releases/tag/v0.1.2) · [Pigsty 分支](https://github.com/pgsty/pg_mooncake/releases) · [Databricks 收购公告](https://www.databricks.com/blog/mooncake-labs-joins-databricks-accelerate-vision-lakebase) · [Neon 托管变更](https://neon.com/blog/pg-mooncake-is-gone-long-live-mooncake)

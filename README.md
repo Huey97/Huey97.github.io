@@ -67,7 +67,7 @@ A long survey of how DuckDB plugs into PostgreSQL and the lakehouse — pg_duckd
 
 A focused deep dive on Databricks Lakebase: Neon's storage-compute separation, LTAP's storage-level transcoding, and the read paths — Lakehouse//RT, Synced Tables and CDF — with their visibility, permission and cost trade-offs.
 
-[More writing](https://huey97.github.io/articles/index.html) collects 11 topic notes that jump to the matching sections of the survey: pg_duckdb, pg_mooncake, the extension ecosystem, Lakebase, streaming, PostgreSQL releases, Aurora/Neon, architecture trade-offs, Ray and the ADBC/Quack/MPP appendix.
+[More writing](https://huey97.github.io/articles/index.html) collects 11 standalone topic notes: pg_duckdb, pg_mooncake, the extension ecosystem, Lakebase, streaming, PostgreSQL releases, Aurora/Neon, architecture trade-offs, Ray and the ADBC/Quack/MPP appendix. Each note has its own page.
 
 ## Featured tool — Spine EPUB Reader
 
@@ -97,7 +97,8 @@ HTML · CSS (custom properties, no framework) · vanilla JavaScript (ES2022) · 
 .
 ├── index.html              # Homepage, bilingual via data-lang spans
 ├── articles/
-│   ├── index.html                       # Writing index (long reads + topic notes)
+│   ├── index.html                       # Writing index (long reads + standalone notes)
+│   ├── notes/                           # One page per topic note
 │   ├── duckdb-postgres-lakehouse.html   # Survey article shell
 │   ├── duckdb-postgres-lakehouse.md     # Survey source (role / background / trade-offs + references)
 │   ├── databricks-lakebase.html         # Lakebase deep-dive shell
