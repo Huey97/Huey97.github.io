@@ -121,7 +121,7 @@ button {
 }
 
 .container {
-  width: 88%;
+  width: min(86%, 1080px);
   margin-inline: auto;
 }
 
@@ -1489,17 +1489,11 @@ html[data-ui-lang="zh"] .project-top h3 { letter-spacing: -0.005em; }
   transform: translateY(-2px);
   box-shadow: var(--shadow-card);
 }
-@media (min-width: 1001px) {
-  .writing-card {
-    display: grid;
-    grid-template-columns: minmax(0, 45%) minmax(0, 1fr);
-    column-gap: 4%;
-    align-items: start;
-  }
-  .writing-card-head { grid-column: 1 / -1; grid-row: 1; margin-bottom: 10px; }
-  .writing-card h3 { grid-column: 1; grid-row: 2; margin: 0 0 12px; }
-  .writing-card p { grid-column: 2; grid-row: 2; margin: 0; max-width: none; font-size: 15px; }
-  .writing-cta { grid-column: 1; grid-row: 3; margin-top: 0; }
+@media (min-width: 900px) {
+  .writing-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (min-width: 900px) and (max-width: 1000px) {
+  .writing-card h3 { font-size: 22px; }
 }
 .writing-card-head {
   display: flex;
@@ -1567,7 +1561,7 @@ html[data-ui-lang="zh"] .project-top h3 { letter-spacing: -0.005em; }
 /* ---------- Writing index ---------- */
 .writing-index-page { padding: clamp(36px, 4.5vw, 64px) 0 clamp(36px, 4.5vw, 56px); }
 .writing-index-container {
-  width: 80%;
+  width: min(80%, 1040px);
   max-width: none;
 }
 .writing-index-head h1 {

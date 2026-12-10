@@ -18,7 +18,7 @@
 
 .article-layout {
   display: grid;
-  width: 88%;
+  width: min(86%, 1080px);
   max-width: none;
   grid-template-columns: 16% minmax(0, 1fr);
   gap: 3%;
@@ -381,15 +381,8 @@
 }
 .article-foot a:hover { color: var(--text); }
 
-@media (min-width: 1600px) {
-  .article-body {
-    width: 100%;
-    max-width: 72rem;
-    justify-self: center;
-  }
-}
 
-@media (max-width: 1000px) {
+@media (max-width: 1199px) {
   .article-layout {
     width: 92%;
     max-width: none;
