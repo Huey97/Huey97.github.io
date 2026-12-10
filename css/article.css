@@ -80,7 +80,7 @@
 }
 .article-hero h1 {
   max-width: none;
-  font-size: clamp(32px, 4.4vw, 50px);
+  font-size: clamp(36px, 4.4vw, 50px);
   line-height: 1.16;
   letter-spacing: -0.03em;
   text-wrap: balance;
@@ -154,8 +154,9 @@
 }
 .markdown-body h4 {
   margin: 28px 0 10px;
-  font-size: clamp(16.5px, 1.25vw, 21px);
+  font-size: clamp(17.5px, 1.3vw, 22px);
   font-weight: 600;
+  line-height: 1.4;
 }
 .markdown-body p { margin: 14px 0; }
 .markdown-body strong { font-weight: 600; }
@@ -380,6 +381,10 @@
   transition: color 0.15s ease;
 }
 .article-foot a:hover { color: var(--text); }
+
+body[data-md="databricks-lakebase.md"] .markdown-body td:first-child {
+  white-space: nowrap;
+}
 
 
 @media (max-width: 1199px) {

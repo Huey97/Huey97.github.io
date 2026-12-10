@@ -236,6 +236,14 @@
     container.querySelectorAll('h2,h3').forEach(function (h) { spy.observe(h); });
   }
 
+  function setupHeaderState() {
+    var header = document.getElementById('site-header');
+    if (!header) return;
+    function onScroll() { header.classList.toggle('scrolled', window.scrollY > 4); }
+    window.addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
+  }
+
   function setupProgress() {
     var bar = document.getElementById('article-progress');
     function onScroll() {
@@ -290,6 +298,7 @@
       markOverflow();
       window.addEventListener('resize', markOverflow);
       setupProgress();
+      setupHeaderState();
       if (location.hash) {
         try {
           var target = document.querySelector(location.hash);

@@ -6,6 +6,12 @@
   <title>Writing — Song Hongyu</title>
   <meta name="description" content="Song Hongyu 的文章与笔记：DuckDB、PostgreSQL、Lakebase 与湖仓架构。">
   <meta name="theme-color" content="#FFFFFF" id="theme-color">
+  <link rel="canonical" href="https://huey97.github.io/articles/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Writing — Song Hongyu">
+  <meta property="og:description" content="Song Hongyu 的文章与笔记：DuckDB、PostgreSQL、Lakebase 与湖仓架构。">
+  <meta property="og:url" content="https://huey97.github.io/articles/">
+  <meta name="twitter:card" content="summary">
   <link rel="icon" type="image/svg+xml" href="../favicon.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -80,11 +86,11 @@
 
       <section class="writing-group" aria-labelledby="writing-longform">
         <h2 id="writing-longform"><span data-lang="en">Long reads</span><span data-lang="zh">长文</span></h2>
-        <div class="writing-rows writing-rows--long">
+        <div class="writing-rows">
           <a class="writing-row" href="duckdb-postgres-lakehouse.html">
             <h3>DuckDB 接入 PostgreSQL 与湖仓的几种方式</h3>
             <p>pg_duckdb、pg_mooncake、Lakebase、开放表格式、Flink/Spark 与 Ray；附速览表、ADBC/Quack/Scales 与一手文档。</p>
-            <span class="row-meta">15 节 · 2026-12-10</span>
+            <span class="row-meta">13 节 · 2026-12-10</span>
           </a>
           <a class="writing-row" href="databricks-lakebase.html">
             <h3>Databricks Lakebase：把 PostgreSQL 事务接入湖仓</h3>
@@ -96,7 +102,7 @@
 
       <section class="writing-group" aria-labelledby="writing-notes">
         <h2 id="writing-notes"><span data-lang="en">Topic notes</span><span data-lang="zh">主题笔记</span></h2>
-        <div class="writing-rows writing-rows--notes">
+        <div class="writing-rows">
           <a class="writing-row" href="notes/pg-duckdb.html">
             <h3>pg_duckdb：把 DuckDB 放进 PostgreSQL 之后</h3>
             <p>路由与 Custom Scan、扫描 PG 表的成本、外部文件和 DuckDB 表的边界。</p>
@@ -170,8 +176,9 @@
       var navLinks = document.getElementById('nav-links');
       function lang() { return root.dataset.uiLang === 'zh' ? 'zh' : 'en'; }
       function theme() { return root.dataset.theme === 'dark' ? 'dark' : 'light'; }
-      var lab = { en: { toDark: 'Switch to dark theme', toLight: 'Switch to light theme' }, zh: { toDark: '切换到深色模式', toLight: '切换到浅色模式' } };
+      var lab = { en: { toDark: 'Switch to dark theme', toLight: 'Switch to light theme', openMenu: 'Open menu', closeMenu: 'Close menu' }, zh: { toDark: '切换到深色模式', toLight: '切换到浅色模式', openMenu: '打开菜单', closeMenu: '关闭菜单' } };
       function updateTheme() { if (themeBtn) themeBtn.setAttribute('aria-label', theme() === 'dark' ? lab[lang()].toLight : lab[lang()].toDark); }
+      function updateMenu() { if (menuBtn && navLinks) menuBtn.setAttribute('aria-label', navLinks.classList.contains('open') ? lab[lang()].closeMenu : lab[lang()].openMenu); }
       if (themeBtn) themeBtn.addEventListener('click', function () {
         var t = theme() === 'dark' ? 'light' : 'dark';
         root.dataset.theme = t;
@@ -186,19 +193,26 @@
           try { localStorage.setItem('lang', l); } catch (e) {}
           langBtns.forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.setLang === l)); });
           updateTheme();
+          updateMenu();
         });
         btn.setAttribute('aria-pressed', String(btn.dataset.setLang === lang()));
       });
+      var header = document.getElementById('site-header');
+      function updateHeader() { if (header) header.classList.toggle('scrolled', window.scrollY > 4); }
+      window.addEventListener('scroll', updateHeader, { passive: true });
+      updateHeader();
       if (menuBtn && navLinks) {
         menuBtn.addEventListener('click', function () {
           var open = navLinks.classList.toggle('open');
           menuBtn.setAttribute('aria-expanded', String(open));
+          updateMenu();
         });
-        navLinks.addEventListener('click', function (e) { if (e.target.closest('a')) { navLinks.classList.remove('open'); menuBtn.setAttribute('aria-expanded', 'false'); } });
-        document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && navLinks.classList.contains('open')) { navLinks.classList.remove('open'); menuBtn.setAttribute('aria-expanded', 'false'); menuBtn.focus(); } });
-        document.addEventListener('click', function (e) { if (navLinks.classList.contains('open') && !e.target.closest('.site-header')) { navLinks.classList.remove('open'); menuBtn.setAttribute('aria-expanded', 'false'); } });
+        navLinks.addEventListener('click', function (e) { if (e.target.closest('a')) { navLinks.classList.remove('open'); menuBtn.setAttribute('aria-expanded', 'false'); updateMenu(); } });
+        document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && navLinks.classList.contains('open')) { navLinks.classList.remove('open'); menuBtn.setAttribute('aria-expanded', 'false'); updateMenu(); menuBtn.focus(); } });
+        document.addEventListener('click', function (e) { if (navLinks.classList.contains('open') && !e.target.closest('.site-header')) { navLinks.classList.remove('open'); menuBtn.setAttribute('aria-expanded', 'false'); updateMenu(); } });
       }
       updateTheme();
+      updateMenu();
     })();
   </script>
 </body>
