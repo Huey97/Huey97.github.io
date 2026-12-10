@@ -83,7 +83,7 @@
         <div class="writing-rows">
           <a class="writing-row" href="duckdb-postgres-lakehouse.html">
             <h3>DuckDB 接入 PostgreSQL 与湖仓的几种方式</h3>
-            <p>pg_duckdb、pg_mooncake、rds_duckdb、Lakebase、开放表格式、Flink/Spark 与 Ray；附速览表、ADBC/Quack/Scales 与一手文档。</p>
+            <p>pg_duckdb、pg_mooncake、Lakebase、开放表格式、Flink/Spark 与 Ray；附速览表、ADBC/Quack/Scales 与一手文档。</p>
             <span class="row-meta">15 节 · 2026-12-10</span>
           </a>
           <a class="writing-row" href="databricks-lakebase.html">
@@ -98,61 +98,51 @@
         <h2 id="writing-notes"><span data-lang="en">Topic notes</span><span data-lang="zh">主题笔记</span></h2>
         <div class="writing-rows">
           <a class="writing-row" href="duckdb-postgres-lakehouse.html#sec-3">
-            <h3>rds_duckdb：WAL 与本地列存副本</h3>
-            <p>一条 SELECT 怎么进入 DuckDB，多个 PG 进程如何共用引擎，列存副本如何建立和增量更新。</p>
-            <span class="row-meta">综述章节 · rds_duckdb</span>
-          </a>
-          <a class="writing-row" href="duckdb-postgres-lakehouse.html#sec-7">
             <h3>pg_duckdb：把 DuckDB 放进 PostgreSQL 之后</h3>
             <p>路由与 Custom Scan、扫描 PG 表的成本、外部文件和 DuckDB 表的边界。</p>
             <span class="row-meta">综述章节 · pg_duckdb</span>
           </a>
-          <a class="writing-row" href="duckdb-postgres-lakehouse.html#sec-8">
+          <a class="writing-row" href="duckdb-postgres-lakehouse.html#sec-4">
             <h3>pg_mooncake：从行存到 Iceberg 镜像</h3>
             <p>Moonlink 如何接逻辑复制维护镜像，读路径为什么走本地 RPC，v0.3 有哪些限制。</p>
             <span class="row-meta">综述章节 · pg_mooncake</span>
           </a>
-          <a class="writing-row" href="duckdb-postgres-lakehouse.html#sec-9">
+          <a class="writing-row" href="duckdb-postgres-lakehouse.html#sec-5">
             <h3>DuckDB 插件生态：连接器、湖表与 FDW</h3>
             <p>postgres/ADBC/Quack、Iceberg/Delta/DuckLake，以及 PG 侧的外表与 CDC 项目。</p>
             <span class="row-meta">综述章节 · 扩展生态</span>
           </a>
-          <a class="writing-row" href="duckdb-postgres-lakehouse.html#sec-13">
+          <a class="writing-row" href="duckdb-postgres-lakehouse.html#sec-9">
             <h3>Lakebase 的来源与存储路径</h3>
             <p>Neon 的 Safekeeper/Pageserver，LTAP 怎样用查询快照把分析计算接进同一份事务存储。</p>
             <span class="row-meta">综述章节 · Lakebase</span>
           </a>
-          <a class="writing-row" href="duckdb-postgres-lakehouse.html#sec-19">
+          <a class="writing-row" href="duckdb-postgres-lakehouse.html#sec-14">
             <h3>Flink、Kafka、Spark：各自解决哪一段</h3>
             <p>事件重放、事件时间与检查点、批流 SQL 的分工，以及一条订单链路的例子。</p>
             <span class="row-meta">综述章节 · 流处理</span>
           </a>
-          <a class="writing-row" href="duckdb-postgres-lakehouse.html#sec-24">
+          <a class="writing-row" href="duckdb-postgres-lakehouse.html#sec-19">
             <h3>PostgreSQL 近两年的版本与生态</h3>
             <p>17/18/19 的关键改动，pgvector、Citus、备份与高可用这些工具各自的位置。</p>
             <span class="row-meta">综述章节 · PostgreSQL</span>
           </a>
-          <a class="writing-row" href="duckdb-postgres-lakehouse.html#sec-28">
+          <a class="writing-row" href="duckdb-postgres-lakehouse.html#sec-23">
             <h3>Aurora 与 Neon：两种存算分离</h3>
             <p>Aurora 把 redo 下沉到存储层，Neon 用 Safekeeper/Pageserver；湖表直查与分支各自怎么做。</p>
             <span class="row-meta">综述章节 · Aurora / Neon</span>
           </a>
-          <a class="writing-row" href="duckdb-postgres-lakehouse.html#sec-32">
-            <h3>腾讯 TDSQL 与 CloudBase</h3>
-            <p>分片 TDSQL、共享存储 TDSQL-C、DuckDB 加速，以及 CloudBase 的 PostgreSQL 应用后端。</p>
-            <span class="row-meta">综述章节 · 腾讯云</span>
-          </a>
-          <a class="writing-row" href="duckdb-postgres-lakehouse.html#sec-35">
+          <a class="writing-row" href="duckdb-postgres-lakehouse.html#sec-27">
             <h3>从约束出发做架构选型</h3>
             <p>报表拖慢事务、跨源联查、弹性环境、分片上限：每种约束对应哪类方案，成本落在哪里。</p>
             <span class="row-meta">综述章节 · 选型</span>
           </a>
-          <a class="writing-row" href="duckdb-postgres-lakehouse.html#sec-38">
+          <a class="writing-row" href="duckdb-postgres-lakehouse.html#sec-30">
             <h3>Ray 与 Daft：异构批处理</h3>
             <p>Task/Actor、Ray Data 的流水线、Daft 的 Swordfish/Flotilla，以及用 DuckDB 替换哪些阶段。</p>
             <span class="row-meta">综述章节 · Ray</span>
           </a>
-          <a class="writing-row" href="duckdb-postgres-lakehouse.html#sec-46">
+          <a class="writing-row" href="duckdb-postgres-lakehouse.html#sec-38">
             <h3>ADBC、Quack 与 DuckDB Scales</h3>
             <p>Arrow 原生访问、远程单写协议与跨节点 MPP 三条扩展路线。</p>
             <span class="row-meta">综述附录 · 协议与 MPP</span>
@@ -170,24 +160,6 @@
       </p>
     </div>
   </main>
-
-  <footer class="site-footer">
-    <div class="container">
-      <div class="footer-bottom">
-        <span>© 2026 Song Hongyu</span>
-        <span>
-          <a href="https://github.com/Huey97/Huey97.github.io" target="_blank" rel="noopener">
-            <span data-lang="en">Source</span>
-            <span data-lang="zh">源码</span>
-          </a>
-          <span class="footer-sep" aria-hidden="true">·</span>
-          <span data-lang="en">Built with GitHub Pages</span>
-          <span data-lang="zh">由 GitHub Pages 构建</span>
-        </span>
-      </div>
-    </div>
-  </footer>
-
   <script>
     (function () {
       var root = document.documentElement;

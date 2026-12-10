@@ -4,12 +4,12 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>DuckDB 接入 PostgreSQL 与湖仓的几种方式 — Song Hongyu</title>
-  <meta name="description" content="DuckDB 接入 PostgreSQL 与湖仓的几种方式：pg_duckdb、pg_mooncake、rds_duckdb、Lakebase/LTAP、开放表格式、Catalog、Flink 与 Ray 的架构取舍与一手文档。作者 Song Hongyu（Huey97）。">
+  <meta name="description" content="DuckDB 接入 PostgreSQL 与湖仓的几种方式：pg_duckdb、pg_mooncake、Lakebase/LTAP、开放表格式、Catalog、Flink 与 Ray 的架构取舍与一手文档。作者 Song Hongyu（Huey97）。">
   <meta name="theme-color" content="#FFFFFF" id="theme-color">
   <link rel="canonical" href="https://huey97.github.io/articles/duckdb-postgres-lakehouse.html">
   <meta property="og:type" content="article">
   <meta property="og:title" content="DuckDB 接入 PostgreSQL 与湖仓的几种方式">
-  <meta property="og:description" content="pg_duckdb、pg_mooncake、rds_duckdb、Lakebase/LTAP、开放表格式、Catalog、Flink 与 Ray 的架构取舍与一手文档。">
+  <meta property="og:description" content="pg_duckdb、pg_mooncake、Lakebase/LTAP、开放表格式、Catalog、Flink 与 Ray 的架构取舍与一手文档。">
   <meta property="og:url" content="https://huey97.github.io/articles/duckdb-postgres-lakehouse.html">
   <meta name="twitter:card" content="summary">
   <link rel="icon" type="image/svg+xml" href="../favicon.svg">
@@ -39,7 +39,7 @@
   <link rel="stylesheet" href="../css/style.css">
   <link rel="stylesheet" href="../css/article.css">
 </head>
-<body class="article-page-body" data-md="duckdb-postgres-lakehouse.md" data-diagram="rds">
+<body class="article-page-body" data-md="duckdb-postgres-lakehouse.md">
   <a class="skip-link" href="#main">
     <span data-lang="en">Skip to content</span>
     <span data-lang="zh">跳到正文</span>
@@ -96,6 +96,7 @@
         <header class="article-hero">
           <p class="article-kicker">Writing · DuckDB · PostgreSQL · Lakehouse</p>
           <h1>DuckDB 接入 PostgreSQL 与湖仓的几种方式</h1>
+          <p class="article-deck">围绕 pg_duckdb、pg_mooncake、Lakebase 与开放表格式，梳理 DuckDB 接入 PostgreSQL 和湖仓的几条路线：各自解决什么、为什么这样设计、代价落在哪里。</p>
           <p class="article-meta">
             <span>Song Hongyu</span>
             <span class="article-meta-sep" aria-hidden="true">·</span>
@@ -128,24 +129,6 @@
       </article>
     </div>
   </main>
-
-  <footer class="site-footer">
-    <div class="container">
-      <div class="footer-bottom">
-        <span>© 2026 Song Hongyu</span>
-        <span>
-          <a href="https://github.com/Huey97/Huey97.github.io" target="_blank" rel="noopener">
-            <span data-lang="en">Source</span>
-            <span data-lang="zh">源码</span>
-          </a>
-          <span class="footer-sep" aria-hidden="true">·</span>
-          <span data-lang="en">Built with GitHub Pages</span>
-          <span data-lang="zh">由 GitHub Pages 构建</span>
-        </span>
-      </div>
-    </div>
-  </footer>
-
   <script src="../vendor/marked/marked.umd.js" defer></script>
   <script src="../js/article.js" defer></script>
 </body>

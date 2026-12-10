@@ -59,7 +59,7 @@ A bilingual, Notion-inspired personal site with a **real SQL playground**: Postg
 
 **[DuckDB 接入 PostgreSQL 与湖仓的几种方式](https://huey97.github.io/articles/duckdb-postgres-lakehouse.html)** · 2026-12-10 · 中文
 
-A long survey of how DuckDB plugs into PostgreSQL and the lakehouse — pg_duckdb, pg_mooncake, rds_duckdb, Lakebase/LTAP, open table formats, Catalog, Flink/Spark and Ray — organised around each component's role, background and design trade-offs, with first-party docs, papers and widely-read posts. Includes ADBC, Quack and DuckDB Scales (distributed MPP) notes.
+A long survey of how DuckDB plugs into PostgreSQL and the lakehouse — pg_duckdb, pg_mooncake, Lakebase/LTAP, open table formats, Catalog, Flink/Spark and Ray — organised around each component's role, background and design trade-offs, with first-party docs, papers and widely-read posts. Includes ADBC, Quack and DuckDB Scales (distributed MPP) notes.
 
 <p align="center"><a href="https://huey97.github.io/articles/databricks-lakebase.html"><img src="assets/article.png" alt="Databricks Lakebase article" width="880"></a></p>
 
@@ -67,7 +67,7 @@ A long survey of how DuckDB plugs into PostgreSQL and the lakehouse — pg_duckd
 
 A focused deep dive on Databricks Lakebase: Neon's storage-compute separation, LTAP's storage-level transcoding, and the read paths — Lakehouse//RT, Synced Tables and CDF — with their visibility, permission and cost trade-offs.
 
-[More writing](https://huey97.github.io/articles/index.html) collects 13 topic notes that jump to the matching sections of the survey: rds_duckdb, pg_duckdb, pg_mooncake, the extension ecosystem, Lakebase, streaming, PostgreSQL releases, Aurora/Neon, Tencent, architecture trade-offs, Ray and the ADBC/Quack/MPP appendix.
+[More writing](https://huey97.github.io/articles/index.html) collects 11 topic notes that jump to the matching sections of the survey: pg_duckdb, pg_mooncake, the extension ecosystem, Lakebase, streaming, PostgreSQL releases, Aurora/Neon, architecture trade-offs, Ray and the ADBC/Quack/MPP appendix.
 
 ## Featured tool — Spine EPUB Reader
 

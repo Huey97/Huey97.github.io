@@ -2,7 +2,7 @@
 
 全文围绕三件事：要解决什么、为什么这样设计、代价落在哪里。关键事实尽量挂官方文档、规范或论文，文末按领域列出这些一手材料。
 
-核对日期为 2026 年 12 月 10 日。本地 RDS 源码以 `RDS_16_STABLE` 的 `07358c25a21` 为基准。开源项目的历史以发布记录、论文和对应版本源码为准。云端功能按产品文档标明版本和发布阶段。架构选择的解释注明来自厂商设计说明或由所披露机制推导。文中的 SQL 用于说明接入方式，性能数字沿用各来源给出的测试条件。
+核对日期为 2026 年 12 月 10 日。开源项目的历史以发布记录、论文和对应版本源码为准。云端功能按产品文档标明版本和发布阶段。架构选择的解释注明来自厂商设计说明或由所披露机制推导。文中的 SQL 用于说明接入方式，性能数字沿用各来源给出的测试条件。
 
 这些产品面对同一个冲突。在线事务需要快速处理少量行和稳定的尾延迟，分析需要长时间使用大量 CPU、内存和 I/O。方案的分歧在于**交易和分析共享到哪一层，以及谁负责把已经提交的数据交给分析端**。共享到计算层，接入方便但容易争用资源。共享到存储层，可以拆开计算，却要协调视图和版本。通过 CDC 建立独立数据目标，隔离和下游自由度更高，代价是复制和延迟。[DuckDB 分析引擎](https://duckdb.org/why_duckdb) · [Lakebase 存储架构](https://docs.databricks.com/aws/en/oltp/projects/ltap-overview)
 
@@ -13,7 +13,6 @@
 | DuckDB | 进程内列式分析引擎，直接对文件、Arrow 和外部数据执行向量化 SQL | 笔记本与应用内分析需要 SQL，但不想再维护一套分析服务 | 把存储、执行与扩展放进宿主进程，查询不经网络和进程边界；代价是并发写入和超大规模受限，面向 OLAP |
 | `pg_duckdb` | 让 PostgreSQL 会话把分析查询交给 DuckDB，同一条 SQL 联结 PG 表与外部文件 | 业务数据在 PG，报表与文件联查却要另一套引擎 | 复用 PG 协议、事务快照与权限，避免预建副本；代价是查询时从 PG 读行并转换 |
 | `pg_mooncake` | 把持续写入的 PG 行存表维护成 Iceberg 列存镜像 | 业务表持续更新，又需要开放表格式供多引擎分析 | Moonlink 消费逻辑复制并发布 Iceberg 快照，换来确定性可见性与格式自由度；代价是复制延迟与运行限制 |
-| `rds_duckdb` | 在 RDS PostgreSQL 实例内维护本地 DuckDB 列存副本，并由规划器转发查询 | 报表扫描占用主库资源，应用又希望保留原表名和 SQL | WAL 增量维护列存、异步同步与回退；适合反复扫描同一批业务表，代价是异步新鲜度与共享算力 |
 | Databricks Lakebase / LTAP | 托管 PostgreSQL 事务库，配合独立分析计算读取一致快照 | Agent 与在线应用需要低延迟事务，同时要基于最新业务数据做分析 | 事务由 PG 负责，分析侧读取存储层物化的列式表示并按查询快照合并近期变更；代价是 Beta 的功能范围，权限要同时在 Unity Catalog、Lakebase 连接身份和 PG 三处对齐 |
 | Aurora PostgreSQL | 计算与共享存储分离的托管 PG，支持多读节点与湖表直查 | 云上日志与页面传输成为高吞吐事务瓶颈 | redo 下沉存储层、共享集群卷快速扩读；湖表直查把大扫描留在执行节点，代价是可见性延迟与存储耦合 |
 | Apache Kafka | 可重放的分区日志，解耦生产者与多个消费者 | 高吞吐事件需要被多个下游独立消费、回填 | 以分区顺序和消费位点换取重放与解耦；代价是运维与端到端一致性设计 |
@@ -27,7 +26,7 @@
 | Quack | DuckDB 的远程访问协议（HTTP + 原生序列化） | 嵌入式 DuckDB 默认单进程写入，难以被多客户端共享 | 由一个服务端持有数据库文件，客户端远程访问；代价是单写者与部署运维 |
 | DuckDB Scales（MPP） | 跨节点分布式执行 DuckDB SQL | 单机的扫描时间或容量达到上限 | 协调器拆分计划、worker 分阶段执行并通过对象存储交换；代价是中间数据与调度成本 |
 
-## 一、三个 PostgreSQL 扩展解决什么问题
+## 一、两个 PostgreSQL 扩展解决什么问题
 
 DuckDB 于 2018 年由荷兰 CWI 的 Mark Raasveldt 与 Hannes Mühleisen 开始开发，2019 年在 SIGMOD 公开 `0.1`，2024 年发布 `1.0`。它最初解决笔记本、分析脚本和应用内需要直接执行 SQL，却必须额外准备分析数据库服务的问题。把存储、向量化执行和扩展封装在宿主进程内，使 Python、R 和数据库服务都能把计算放在数据附近。对 PostgreSQL 集成而言，下一步还需要决定从哪里读取数据、怎样维持一致性，以及多个会话共享什么。[DuckDB 历史](https://duckdb.org/history/) · [嵌入式分析论文](https://duckdb.org/library/duckdb-sigmod-demo/) · [DuckDB 1.0](https://duckdb.org/2024/06/03/announcing-duckdb-100)
 
@@ -35,109 +34,10 @@ DuckDB 于 2018 年由荷兰 CWI 的 Mark Raasveldt 与 Hannes Mühleisen 开始
 | --- | --- | --- | --- |
 | `pg_duckdb` | 从 PostgreSQL 使用 DuckDB 执行复杂分析，连接本库数据、文件和可选的 MotherDuck | 按查询读取 PG 表、文件或 DuckDB 表，PG 表走当前事务快照 | PG 表由 PG 写入。DuckDB 表由 DuckDB 写入，按部署存于会话内存或 MotherDuck。[上游文档](https://github.com/duckdb/pg_duckdb/blob/v1.2.2/README.md) |
 | `pg_mooncake` v0.3 | 把持续写入的 PG 行存表变成可分析的 Iceberg 列存镜像 | DuckDB 通过 Mooncake 扫描镜像的 Parquet 和删除信息 | 源 PG 表负责事务写入，Moonlink 消费逻辑复制并维护镜像。[v0.3 架构](https://github.com/Mooncake-Labs/pg_mooncake/blob/v0.3/docs/ARCHITECTURE.md) |
-| `rds_duckdb` | 用原有表名和查询接口加速 RDS PostgreSQL 上的报表与大范围扫描 | DuckDB 读取 RDS 实例本地的 DuckDB 列存副本 | 源 PG 表负责事务写入，后台进程解码 WAL 并应用到副本。[本仓同步实现](external/rds_duckdb/src/replication.cpp) · [RDS 产品文档](https://help.aliyun.com/zh/rds/apsaradb-rds-for-postgresql/duckdb-analytics-acceleration/) |
 
-DuckDB 的向量化执行以数据批次为单位。它可以读自己管理的列存文件，也可以依靠扩展扫描外部数据。三种方案底下是同一个向量化引擎，差别只在扫描什么、谁写入、多久能读到。Mooncake v0.3 还依赖自己的 `pg_duckdb` 分支路由查询。各集成绑定的 DuckDB 和扩展版本不同，比较功能时应对应具体宿主和发行标签。[DuckDB 架构简介](https://duckdb.org/why_duckdb) · [Mooncake v0.3 依赖与架构](https://github.com/Mooncake-Labs/pg_mooncake/blob/v0.3/docs/ARCHITECTURE.md)
+DuckDB 的向量化执行以数据批次为单位。它可以读自己管理的列存文件，也可以依靠扩展扫描外部数据。两种方案底下是同一个向量化引擎，差别只在扫描什么、谁写入、多久能读到。Mooncake v0.3 还依赖自己的 `pg_duckdb` 分支路由查询。各集成绑定的 DuckDB 和扩展版本不同，比较功能时应对应具体宿主和发行标签。[DuckDB 架构简介](https://duckdb.org/why_duckdb) · [Mooncake v0.3 依赖与架构](https://github.com/Mooncake-Labs/pg_mooncake/blob/v0.3/docs/ARCHITECTURE.md)
 
-## 二、rds_duckdb 的查询和同步
-
-`rds_duckdb` 位于 AliPG 内核树的 `external/rds_duckdb`。扩展默认版本为 `1.5.1.3`，DuckDB 子模块固定在基于 `v1.5.1` 的 `475488528f6`。插件通过 `shared_preload_libraries` 启动，依赖 AliPG 的复制槽、后台进程和反解析等内核接口。[扩展版本](external/rds_duckdb/src/rds_duckdb.control) · [构建及链接](external/rds_duckdb/src/Makefile) · [初始化](external/rds_duckdb/src/rds_duckdb.cpp) · [内核钩子](src/include/replication/polar_failover_slot.h)
-
-阿里云发布记录在 **2024 年 9 月**把 `rds_duckdb` 列为白名单 AP 加速引擎，目标是在延续应用原有 SQL 的前提下引入列存和向量化执行。**2025 年 9 月**增加专用 DuckDB 分析只读实例，解决主实例跑长报表时的资源争用。**2026 年 9 月**的内核小版本又加入从慢 SQL 收集物理表并批量建立列存的能力，以及更多可用唯一键的增量同步条件。这几次变化把问题依次推进到分析执行、负载隔离和副本接入成本。[RDS PostgreSQL 发布记录](https://help.aliyun.com/zh/rds/apsaradb-rds-for-postgresql/rds-pg) · [AliPG 内核版本记录](https://help.aliyun.com/zh/rds/apsaradb-rds-for-postgresql/release-notes-for-alipg)
-
-```mermaid
----
-config:
-  theme: base
-  look: classic
-  themeVariables:
-    fontFamily: '"PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", Arial, sans-serif'
-    primaryColor: '#F8FAFC'
-    primaryTextColor: '#0F172A'
-    primaryBorderColor: '#CBD5E1'
-    lineColor: '#64748B'
-    clusterBkg: '#F8FAFC'
-    clusterBorder: '#CBD5E1'
-    edgeLabelBackground: '#FFFFFF'
-  flowchart:
-    curve: linear
-    nodeSpacing: 32
-    rankSpacing: 46
----
-flowchart LR
-    Client["应用"]
-    subgraph Instance["RDS PostgreSQL 实例"]
-        Backend["PG 后端<br/>规划钩子"]
-        Heap[("PG 行存")]
-        Sync["逻辑解码 worker"]
-        Engine["连接 worker<br/>DuckDB 执行"]
-        Replica[("DuckDB 列存")]
-    end
-
-    Client -->|SQL| Backend
-    Backend -->|执行或回退| Heap
-    Backend -->|SELECT 转发| Engine
-    Heap -->|初次 COPY| Engine
-    Heap -.->|WAL| Sync
-    Sync -.->|写入增量| Engine
-    Engine -->|读写文件| Replica
-
-    classDef entry fill:#F8FAFC,stroke:#CBD5E1,color:#334155
-    classDef core fill:#EFF6FF,stroke:#93C5FD,color:#1E3A8A
-    classDef data fill:#F0FDFA,stroke:#99F6E4,color:#134E4A
-    class Client,Sync entry
-    class Backend,Engine core
-    class Heap,Replica data
-```
-
-实线表示 SQL 调用或数据访问，虚线表示异步增量同步。分析结果由连接 worker 发回 PG 后端，再通过 PostgreSQL 协议返回应用。在专用分析实例上，图中的行存由主实例通过物理复制提供，列存转换和分析计算在专用节点运行。[连接 worker](external/rds_duckdb/src/connection_management.cpp) · [分析实例](https://help.aliyun.com/zh/rds/apsaradb-rds-for-postgresql/add-a-duckdb-read-only-instance)
-
-### 多个 PostgreSQL 进程怎样共用 DuckDB
-
-**每个预加载扩展的 PostgreSQL 实例注册一个连接 worker，数据库实例按 PG 数据库 OID 在这个 worker 内复用。** 例如两个客户端连到同一个 PG 数据库，分别触发分析查询。它们各自的 PG 后端通过 Unix socket 发请求。连接 worker 为每条已接受的 socket 启动服务线程，由线程持有各自的 `duckdb::Connection`。首次访问某个数据库时，`get_duckdb_database()` 创建 `duckdb::DuckDB` 并放入 `DuckDBDatabaseHash`。第二条连接取回同一个对象，可以并发查询同一份列存数据。另一个 PG 数据库的请求会按它的 OID 打开另一个 DuckDB 对象，两者仍在同一个连接 worker 进程。[worker 注册](external/rds_duckdb/src/rds_duckdb.cpp) · [socket、线程与数据库对象](external/rds_duckdb/src/connection_management.cpp)
-
-预加载还注册复制 launcher，在满足逻辑 WAL 条件时注册 slot worker。Launcher 找到未被消费的 `rds_duckdb` 复制槽后，按数据库及可选分区动态启动同步 worker。设置逻辑 WAL 的写节点上，slot worker 默认每 2 秒记录一份运行中事务快照，加快物理备库取得建逻辑槽所需的一致点。这些进程负责复制与初始化，查询由连接 worker 统一执行。分开后，开启更多分析会话不会按会话增加逻辑复制消费者。[注册入口](external/rds_duckdb/src/rds_duckdb.cpp#L54) · [复制 launcher](external/rds_duckdb/src/replication.cpp#L417) · [slot worker](external/rds_duckdb/src/slot_worker.cpp#L37) · [默认参数](external/rds_duckdb/src/guc.cpp#L466)
-
-- **连接与引擎分开计数。** PG 后端首次转发时建立内部连接。`rds_duckdb.connection_mode` 默认 `session`，连接可跨事务复用，后端退出时清理。`transaction` 模式在事务结束时清理连接。关闭一个会话的连接时，已经缓存的数据库对象仍可为其他会话服务。`worker_threads` 用于设置 DuckDB 自身的执行线程，socket 服务线程有独立的生命周期。[连接参数](external/rds_duckdb/src/guc.cpp) · [连接清理和线程配置](external/rds_duckdb/src/connection_management.cpp)
-- **查询和同步共用列存。** 逻辑同步 worker 解码 PG WAL，再把 SQL 或批量写入请求交给连接 worker。主库文件按 `$PGDATA/duckdb/<数据库 OID>/<数据库 OID>` 定位，启用的插件分区文件按需 `ATTACH` 到对应 DuckDB 实例。会话数增加时，读写争用发生在共享的数据与计算资源上。独立分析 RO 则在该节点维护自己的列存文件。[同步调用](external/rds_duckdb/src/replication.cpp) · [数据库路径及 ATTACH](external/rds_duckdb/src/connection_management.cpp)
-
-源码注释明确解释了静态 worker 的选择。计划钩子或函数随时可能提出请求，静态注册避免在这些调用点反复安排动态后台进程。按 OID 复用可写的 DuckDB 对象，则让同步写入与多个读会话在同一个引擎内协调文件和执行资源。由实现可推导的代价是多了 socket 和结果编解码，worker 及其 CPU、内存成为该 PG 节点上转发查询和增量应用的共同依赖。[worker 选择及 socket 通信](external/rds_duckdb/src/connection_management.cpp) · [同步请求](external/rds_duckdb/src/replication.cpp)
-
-本地配置给每个 DuckDB 对象默认设定 `worker_threads=4` 和 `memory_limit=1024MB`，并打开 `scheduler_process_partial`，使执行线程池可推进多个会话的任务，减少长查询长期占用线程的情况。服务线程、引擎并行线程和配置的内存上限要分别观察。多个数据库分别打开引擎时，单个对象的内存配置不能直接当作整个连接 worker 的内存预算。[参数默认值](external/rds_duckdb/src/guc.cpp#L119) · [创建及配置 DuckDB 对象](external/rds_duckdb/src/connection_management.cpp#L1233)
-
-### 列存副本如何建立和更新
-
-1. `create_duckdb_table(regclass)` 为现有行存表建立映射。全量导入时，支持增量同步的表可用逻辑子槽导出快照，将初始数据和后续 WAL 接起来。当前实现由连接 worker 用 libpq 执行 `COPY … TO STDOUT (FORMAT binary)`，内置解析器解码 PostgreSQL 类型，再用 DuckDB Appender 批量写入。提交 `6ee290c456e` 将初始导入从 `postgres_scanner` 替换为此路径。[表创建和导入](external/rds_duckdb/src/interface.cpp) · [二进制解析器](external/rds_duckdb/src/pg_binary_copy.hpp)
-2. 同步 worker 从逻辑复制槽消费已提交的变化，将增删改和受支持的 DDL 应用到列存。批量路径先在 DuckDB 侧积累变更，再合并到目标表。增量同步依赖 `wal_level = logical`、可用复制槽及可用键，通常是主键或副本标识索引。对 `REPLICA IDENTITY FULL`，本分支可从有效、可用、立即检查唯一性的索引提取键，要求普通非空键列并排除部分索引和表达式索引。缺少同步条件时，支持的表仍可建立列存并发出告警，元数据标记同步错误，后续可使用手动刷新。[同步及 DDL 重放](external/rds_duckdb/src/replication.cpp) · [索引条件](external/rds_duckdb/src/misc.cpp#L1721) · [表创建接口](external/rds_duckdb/src/interface.cpp#L165)
-3. 连接 worker 以数据库 OID 管理 DuckDB 实例，在 PG 数据目录下的 `duckdb/` 保存持久文件。元数据关联源关系、列存位置和同步状态。当前分支支持分区表同步、按条件自动建镜像、全量刷新和槽失效恢复。产品文档以布尔参数 `rds_duckdb.auto_create_duckdb_table` 举例，本地分支使用 `rds_duckdb.auto_create_duckdb_table_mode` 的 `none / record / all`。[文件布局](external/rds_duckdb/src/connection_management.cpp) · [元数据](external/rds_duckdb/src/metadata_management.cpp) · [本地参数](external/rds_duckdb/src/guc.cpp) · [产品参数](https://help.aliyun.com/zh/rds/apsaradb-rds-for-postgresql/use-the-rds-duckdb-extension/)
-
-本仓构建配置显式列出 `json`、`icu`、`tpch` 和 `tpcds`。连接 worker 打开数据库时加载 `icu`，供已支持的排序规则使用。PG 用户的日常入口是镜像管理函数和分析查询转发。[DuckDB 构建配置](external/rds_duckdb/Makefile) · [扩展加载](external/rds_duckdb/src/connection_management.cpp)
-
-### 一条查询怎样进入 DuckDB
-
-开启 `rds_duckdb.execution` 或使用语句 Hint 后，PG 先解析和改写 SQL，规划钩子检查普通 `SELECT` 引用表的列存映射和同步状态，并比较原生计划的估算成本与 `plan_cost_threshold`。符合条件时，扩展把原始 SQL 或按需反解析的 SQL 交给连接 worker，由 DuckDB 重新规划整条查询。PG 计划显示 `Custom Scan (DuckDBScan)`，保留原查询的权限检查，执行时把 DuckDB 数据块转换成 PG 元组。对于支持的分区查询，PG 的分区裁剪结果可用于生成 DuckDB 扫描 SQL。[规划钩子](external/rds_duckdb/src/hook.cpp) · [SQL 改写与计划](external/rds_duckdb/src/duckdb_planner.cpp) · [结果转换](external/rds_duckdb/src/duckdb_node.cpp)
-
-成本阈值缺省为 `0`，符合其他条件的语句可以尝试转发。设为正值时，比较的是 PG 原生计划的 `total_cost`，用来筛掉开销较小、直接由 PG 执行更合适的查询。[阈值比较](external/rds_duckdb/src/hook.cpp#L229) · [阈值默认值](external/rds_duckdb/src/guc.cpp#L333)
-
-副本是异步维护的。`wait_sync_timeout` 默认 `-1`，跳过位点检查。`0` 立即比较，正数允许按毫秒等待相关槽的 LSN。缺少合格副本、准备计划失败或等待超时时，可按配置回退行存。已进入 `DuckDBScan` 的运行时异常，在本地代码中清理扫描状态后向上传递。RLS 的查询改写、视图、分区、类型和 Collation 均有各自的支持条件。[同步位点检查](external/rds_duckdb/src/misc.cpp) · [参数默认值](external/rds_duckdb/src/guc.cpp) · [规划回退](external/rds_duckdb/src/hook.cpp) · [执行异常处理](external/rds_duckdb/src/duckdb_node.cpp)
-
-在已预加载并启用扩展的 RDS PostgreSQL 主实例上，假设 `public.orders` 有主键 `id` 和分析列 `customer_id`、`amount`，可用以下语句创建镜像并查看计划。大表初始同步期间仍可能选用 PG 计划。[主实例启用](https://help.aliyun.com/zh/rds/apsaradb-rds-for-postgresql/enable-ap-acceleration-for-the-master-instance) · [执行确认](https://help.aliyun.com/zh/rds/apsaradb-rds-for-postgresql/use-the-rds-duckdb-extension/)
-
-```sql
-CREATE EXTENSION IF NOT EXISTS rds_duckdb;
-SELECT rds_duckdb.create_duckdb_table('public.orders');
-SELECT sync_table, sync_status_description
-FROM rds_duckdb.duckdb_sync_stat;
-
-/*+ set(rds_duckdb.execution on) */
-EXPLAIN SELECT customer_id, sum(amount)
-FROM public.orders
-GROUP BY customer_id;
-```
-
-本地 `1.5.1.3` 新增 `create_duckdb_tables_from_sql(sql, workers_limit)`。它解析 `SELECT`、收集引用且缺少副本的关系，再批量建镜像。现有 `refresh_duckdb_table`、`refresh_all_duckdb_tables` 和 `refresh_status` 提供刷新与观测入口。主实例部署共用计算资源，专用分析只读实例提供独立计算节点。产品支持范围取决于 RDS 的大版本、小版本和实例类型。[1.5.1.3 升级脚本](external/rds_duckdb/src/rds_duckdb--1.5.1.2--1.5.1.3.sql) · [SQL 回归覆盖](external/rds_duckdb/sql/create_from_sql.sql) · [RDS 部署模式](https://help.aliyun.com/zh/rds/apsaradb-rds-for-postgresql/duckdb-analytics-acceleration/)
-
-## 三、pg_duckdb 把 DuckDB 执行能力接入 PostgreSQL
+## 二、pg_duckdb 把 DuckDB 执行能力接入 PostgreSQL
 
 `pg_duckdb` 由 MotherDuck、Hydra 和 DuckDB Labs 于 2024 年公开合作，2025 年发布 `v1.0.0`。截至核对日，GitHub 最新正式发布为 2026 年 11 月 23 日的 `v1.2.2`，内嵌 DuckDB `v2.0.1`。它以 PostgreSQL 作为连接和 SQL 入口，使分析查询可在同一条语句中访问 PG 表与外部文件，也可以显式调用 DuckDB SQL。[项目起源](https://motherduck.com/blog/pg_duckdb-postgresql-extension-for-duckdb-motherduck/) · [v1.0.0 发布](https://github.com/duckdb/pg_duckdb/releases/tag/v1.0.0) · [v1.2.2 发布](https://github.com/duckdb/pg_duckdb/releases/tag/v1.2.2)
 
@@ -157,7 +57,7 @@ JOIN read_parquet('/data/orders.parquet') AS o ON c.id = o['customer_id']
 GROUP BY c.id;
 ```
 
-## 四、pg_mooncake 把 PostgreSQL 数据同步成 Iceberg 镜像
+## 三、pg_mooncake 把 PostgreSQL 数据同步成 Iceberg 镜像
 
 Mooncake Labs 上游 `v0.3` 于 2026 年 11 月 29 日发布，扩展版本为 `0.3.0`。这是首次正式发布基于 Moonlink 的架构。应用写 PostgreSQL 原表，`CALL mooncake.create_table('orders_iceberg', 'orders')` 注册另一个关系作为镜像。Moonlink worker 使用初次全量复制和 PG 逻辑复制持续维护镜像，确认到复制槽的 LSN 对应已经在 Iceberg 持久化的进度。[发布与迁移说明](https://github.com/Mooncake-Labs/pg_mooncake/pull/207) · [v0.3 发布](https://github.com/Mooncake-Labs/pg_mooncake/releases/tag/v0.3) · [配置和 SQL](https://github.com/Mooncake-Labs/pg_mooncake/blob/v0.3/README.md)
 
@@ -167,7 +67,7 @@ Mooncake Labs 上游 `v0.3` 于 2026 年 11 月 29 日发布，扩展版本为 `
 
 历史上的 `0.1.x` 用 `CREATE TABLE … USING columnstore` 创建可直接写入的列存主数据表，持久化采用 Parquet 和 Delta Lake。`0.3` 改为以原生 PG 表为主数据并同步到 Iceberg，迁移需要先导出旧表数据。Pigsty 的 PGSTY 分支有独立的发布和依赖矩阵。2025 年 10 月 1 日 Databricks 公布收购 Mooncake Labs。2026 年 12 月 1 日 Neon 宣布其托管环境对 `pg_mooncake` 和 `pg_duckdb` 停止新安装，存量安装可继续使用，GitHub 项目继续接受社区贡献。[历史版本](https://github.com/Mooncake-Labs/pg_mooncake/releases/tag/v0.1.2) · [Pigsty 分支](https://github.com/pgsty/pg_mooncake/releases) · [Databricks 收购公告](https://www.databricks.com/blog/mooncake-labs-joins-databricks-accelerate-vision-lakebase) · [Neon 托管变更](https://neon.com/blog/pg-mooncake-is-gone-long-live-mooncake)
 
-## 五、GitHub 上的 DuckDB 插件生态
+## 四、GitHub 上的 DuckDB 插件生态
 
 PostgreSQL 扩展通过 `CREATE EXTENSION` 提供 PG 函数、外表或存储接口。DuckDB 扩展通过 `INSTALL`、`LOAD` 或自动加载进入 DuckDB。DuckDB Core 仓分发官方维护和部分第三方维护的扩展，Community 仓分发第三方项目。官方目录还列出专业领域扩展及其版本、平台信息，社区仓库保留旧版扩展的构建清单。[Core 目录](https://duckdb.org/docs/extensions/official_extensions) · [Community 目录](https://duckdb.org/community_extensions/list_of_extensions) · [社区构建清单](https://github.com/duckdb/community-extensions)
 
@@ -214,7 +114,7 @@ DuckDB 在 2024 年 7 月推出 Community Extensions 集中分发，让作者提
 
 DuckDB 社区另有 `ducklake_cdc`，从 DuckLake 发布 DML 和 DDL 变化并记录消费进度，方向与把 PG WAL 写入 DuckLake 的 `pg_duckpipe` 相反。`tributary` 让 DuckDB 与 Kafka 交互，解决消息流的读取和交付。功能型扩展中，`spatial` 增加空间类型与地理函数，`vss` 提供基于 HNSW 的近似向量搜索，`fts` 增加全文索引，`icu` 支撑排序规则和时间类型语义。它们扩展 DuckDB 的算子或数据入口，部署和二进制兼容性随 DuckDB 与宿主版本变化。[ducklake_cdc](https://duckdb.org/community_extensions/extensions/ducklake_cdc) · [tributary](https://duckdb.org/community_extensions/extensions/tributary) · [Core 目录](https://duckdb.org/docs/extensions/official_extensions)
 
-## 六、Lakebase 的来源、架构和各厂商做法
+## 五、Lakebase 的来源、架构和各厂商做法
 
 **先有湖仓，再有面向应用的 Lakebase。** Databricks 等作者在 CIDR 2021 的 Lakehouse 论文中解释了两层架构的成本。企业通常在对象存储留原始数据，又在数仓维护用于分析的一份副本，两端要持续同步，机器学习还可能需要再读回文件。Lakehouse 借助开放数据文件、事务元数据和查询引擎，让分析和机器学习共享可治理的数据。2025 年公开的 Databricks Lakebase 把这个思路延伸到在线应用，让短事务、主键访问和在线写回有 PostgreSQL 入口，后续 LTAP 再将事务存储和独立分析计算接在一起。[Lakehouse 论文](https://people.eecs.berkeley.edu/~matei/papers/2021/cidr_lakehouse.pdf) · [Lakebase 预览](https://www.databricks.com/blog/announcing-lakebase-public-preview) · [LTAP 设计](https://docs.databricks.com/aws/en/oltp/projects/ltap-overview)
 
@@ -258,7 +158,8 @@ Databricks 要补的是**湖仓旁的在线事务层**。例如 Agent 在执行�
 | 独立分析计算 | 业务请求追求短而稳定的延迟，长时间扫描会消耗 CPU、内存和 I/O | LTAP 通过独立的分析计算读事务存储的分析表示和一致快照。它还需要列式布局、可见性和授权机制，得益于存储层集成。[LTAP 架构](https://docs.databricks.com/aws/en/oltp/projects/ltap-overview) |
 
 
-所以自动扩容只回答「活跃时给多少算力」。Lakebase 还要回答「从哪里启动」「闲置时保留什么」和「其他引擎怎样读」。Databricks 早期提供手工调规格的 Lakebase Provisioned，2026 年 7 月完成迁移到新平台。现平台仍可选固定规格，也可关闭缩到零，适合需要持续在线的计算。Lakebase 这个名字在几家指向不同：Databricks 指 PG 事务库，火山 AIDAP 指分析表同步，腾讯 Nexa 指多类型数据统一服务。[Provisioned 迁移](https://docs.databricks.com/aws/en/oltp/instances) · [计算配置](https://docs.databricks.com/aws/en/oltp/projects/manage-computes) · [腾讯 Nexa](https://cloud.tencent.com/document/product/1845/139495)
+
+所以自动扩容只回答「活跃时给多少算力」。Lakebase 还要回答「从哪里启动」「闲置时保留什么」和「其他引擎怎样读」。Databricks 早期提供手工调规格的 Lakebase Provisioned，2026 年 7 月完成迁移到新平台。现平台仍可选固定规格，也可关闭缩到零，适合需要持续在线的计算。[Provisioned 迁移](https://docs.databricks.com/aws/en/oltp/instances) · [计算配置](https://docs.databricks.com/aws/en/oltp/projects/manage-computes)
 
 ### LTAP、HTAP 和相近概念
 
@@ -283,21 +184,9 @@ Databricks 要补的是**湖仓旁的在线事务层**。例如 Agent 在执行�
 
 并列的 **AIDAP PostgreSQL 引擎** 提供存算分离、弹性和 Data as Git。该引擎的扩展清单列出 `pg_duckdb` 与 `pg_mooncake` 的托管版本。DuckDB 分析可走主算力 AP 或专用 DuckDB 只读算力，并可读 TOS 上的 Parquet、CSV。这个接口说明了火山引擎怎样直接使用 DuckDB。AIDAP Lakebase 内部的分析表同步引擎，以该产品自身披露的接口为准。[PG 扩展清单](https://docs.volcengine.com/docs/aidap/postgresql-list-of-supported-extensions?lang=zh) · [DuckDB 使用说明](https://docs.volcengine.com/docs/aidap/postgresql-pg-duckdb?lang=zh) · [算力配置](https://docs.volcengine.com/docs/aidap/CreateCompute?lang=zh)
 
-### 腾讯云
+## 六、Flink 等大数据产品解决什么问题
 
-**TDSQL Nexa Lakebase** 的官方产品名为 TDSQL Nexa，2026 年 8 月发布，9 月开启邀测。它把 ACID 宽表、分布式分析、文档和向量搜索、非结构化 AI 计算组合成多引擎系统。底层 NTS 负责跨引擎索引同步、实时入湖和外部数据纳管，湖底座采用 COS 与 Lance、Iceberg，GooseFS / CFS 提供数据加速。统一接口提供 SQL、HTTP、MCP，宽表与分析端均提供 PostgreSQL 协议接入。Nexa Knowledge 整理业务语义，Catalog 管理元数据、血缘和权限。它解决企业 Agent 和智能驾驶等场景中，交易、文档、视频、向量和业务上下文分散的问题。[发布稿](https://developer.cloud.tencent.com/news/4475385) · [产品动态](https://cloud.tencent.com/document/product/1845/139493) · [官方架构](https://cloud.tencent.com/document/product/1845/139495) · [联邦访问和入湖](https://cloud.tencent.com/document/product/1845/139502)
-
-
-**Nexa 的数据路径。** 新写入可由宽表引擎处理事务，NTS 在不同引擎之间构建与同步异构索引，并将数据沉淀到 COS 上的开放表。查询由上层核心引擎组合相应的执行能力，例如让搜索引擎做向量召回、分析引擎做聚合。对于已经存在的 PostgreSQL 等数据源，ShortCut 提供原地联邦访问，通道服务可把数据同步到 Nexa。两个入口分别把成本放在查询时访问外部源，或持续摄取、维护索引与存储。产品公开资料给出了各引擎的职责和数据流，跨引擎事务的提交与可见性应按具体访问路径理解。[NTS 和核心引擎](https://cloud.tencent.com/document/product/1845/139495) · [数据接入](https://cloud.tencent.com/document/product/1845/139502)
-
-Nexa 官方在 AI 计算引擎的接口兼容表中列出 Ray，面向文档拆分、视频拆条和转码等非结构化处理。为什么需要这类调度，以及它和 NTS、湖表及 SQL 分析的分工，见第十二节。[Nexa 架构与接口](https://cloud.tencent.com/document/product/1845/139495)
-
-腾讯云的 **CloudBase for Supabase** 提供 PostgreSQL 17、PostgREST、身份认证与对象存储，接近 Neon 的应用后端场景。环境分支在官方近期说明中处于 Private Alpha，可隔离表结构、数据、RLS 配置和函数。[CloudBase 发布](https://cloud.tencent.com/product/events/detail/7213) · [CloudBase 分支状态](https://cloudbase.cloud.tencent.com/blog/2026/11/10/agent-default-cloud-backend)
-
-
-## 七、Flink 等大数据产品解决什么问题
-
-一条分析链路可以有不同的输入和输出。以订单为例，PostgreSQL 负责下单事务，CDC 提取变更，Flink 可持续加工并写出湖表，Trino 或 DuckDB 对已发布的数据执行查询。如果任务只是加速当前业务库中的报表，`rds_duckdb` 可以在数据库侧完成这部分工作。需要跨库汇总、处理乱序事件、实时产出指标，或让多个下游独立消费时，才会用到对应的采集、流计算和存储组件。
+一条分析链路可以有不同的输入和输出。以订单为例，PostgreSQL 负责下单事务，CDC 提取变更，Flink 可持续加工并写出湖表，Trino 或 DuckDB 对已发布的数据执行查询。如果任务只是加速当前业务库中的报表，`pg_duckdb` 可以在同一条 PostgreSQL 连接里完成。需要跨库汇总、处理乱序事件、实时产出指标，或让多个下游独立消费时，才会用到对应的采集、流计算和存储组件。
 
 ### 数据采集、流计算与批处理
 
@@ -428,7 +317,7 @@ SELECT * FROM lake.sales.orders LIMIT 10;
 
 Iceberg v2 可以用位置删除文件和等值删除文件表达删行。v3 以紧凑的 deletion vector 表达新写入的位置删除。DuckDB 2.0 文档列出了 v3 的读写支持，包括删除向量、行血缘和部分新类型，`UPDATE`、`DELETE` 与 `MERGE` 的写入路径使用 merge-on-read。Trino 484 文档仍把 v3 标为实验性，创建表默认选 v2。所以要上 v3，先核对生产者、查询器和维护作业的支持范围，再升级共享表的版本。[Iceberg 删除规范](https://iceberg.apache.org/spec/#row-level-deletes) · [DuckDB Iceberg v3 与写入限制](https://duckdb.org/docs/2.0/core_extensions/iceberg/writing_to_iceberg) · [Trino Iceberg 版本](https://trino.io/docs/484/connector/iceberg.html)
 
-## 八、PostgreSQL 近两年的发展趋势与生态
+## 七、PostgreSQL 近两年的发展趋势与生态
 
 PostgreSQL 源于伯克利 1986 年启动的 POSTGRES 项目。1994 年加入 SQL，继而发布为 Postgres95，1996 年采用 PostgreSQL 名称。今天上游由 PostgreSQL Global Development Group 组织发布。云服务、插件和商业公司的交易分别发生在上游生态中。本节以 2024 年 12 月至 2026 年 12 月为主，较早事件用于解释产品来源。[PostgreSQL 官方历史](https://www.postgresql.org/docs/current/history.html) · [项目治理](https://www.postgresql.org/about/governance/)
 
@@ -440,7 +329,7 @@ PostgreSQL 源于伯克利 1986 年启动的 POSTGRES 项目。1994 年加入 SQ
 | PostgreSQL 18，2025-09-25 | 顺序扫描、bitmap heap scan 和 VACUUM 可用异步 I/O。多列 B-tree 增加 skip scan，`pg_upgrade` 可保留优化器统计。加入 `uuidv7()`、虚拟生成列和 OAuth 支持 | 大扫描可并发发起 I/O。升级后保留统计有助于更快恢复预期计划，应用多了有序 UUID 与身份集成入口。[PG 18 发布](https://www.postgresql.org/about/news/postgresql-18-released-3142/) |
 | PostgreSQL 19，2026-11-19 | `REPACK (CONCURRENTLY)` 在线重写表，新增随核心发布的 `pg_plan_advice` 和 `pg_stash_advice`，AIO worker 自动伸缩。`wal_level=replica` 下创建逻辑槽时可提高实际 WAL 级别，通过 `effective_wal_level` 查看。支持序列逻辑复制与备库 `WAIT FOR LSN` | 减少维护和复制配置的停顿，应用可把写后读送到已追上位点的备库。分析负载要留意 JIT 默认关闭，以及带 LZ4 支持的构建将缺省 TOAST 压缩改为 `lz4`。[PG 19 发布](https://www.postgresql.org/about/news/postgresql-19-released-3449/) · [PG 19 发行说明](https://www.postgresql.org/docs/19/release-19.html) |
 
-截至核对日，上游支持 15 至 19，PG 14 的常规支持于 2026 年 11 月 12 日结束。托管产品独立决定上线、维护周期、可安装扩展和参数。例如 AWS 的 PostgreSQL 19 首次公告针对 RDS Database Preview Environment。本文的 `rds_duckdb` 源码依据为 `RDS_16_STABLE`，部分分析加速基准使用了当时的 PG14 版本，部署时以目标产品的维护矩阵为准。[上游支持政策](https://www.postgresql.org/support/versioning/) · [AWS PG 19 预览](https://aws.amazon.com/about-aws/whats-new/2026/11/postgresql-19-amazon-rds-database-preview-environment/)
+截至核对日，上游支持 15 至 19，PG 14 的常规支持于 2026 年 11 月 12 日结束。托管产品独立决定上线、维护周期、可安装扩展和参数。例如 AWS 的 PostgreSQL 19 首次公告针对 RDS Database Preview Environment。部分分析加速基准使用了当时的 PG14 版本，部署时以目标产品的维护矩阵为准。[上游支持政策](https://www.postgresql.org/support/versioning/) · [AWS PG 19 预览](https://aws.amazon.com/about-aws/whats-new/2026/11/postgresql-19-amazon-rds-database-preview-environment/)
 
 ### 常见场景的插件和工具
 
@@ -472,13 +361,13 @@ PostgreSQL 源于伯克利 1986 年启动的 POSTGRES 项目。1994 年加入 SQ
 
 并购公告给出了业务动机。Databricks 用 Neon 补在线事务与应用开发，用 Mooncake 推进实时分析。Snowflake 借 Crunchy Data 建托管事务数据库，并沿用 PG 接口暴露 Iceberg。ClickHouse 分别通过 PeerDB 和 Xata 补上低延迟摄取与数据库开发工作流。由这些动作可推断，成熟的 PG 接口降低了客户沿用已有代码和工具的成本。企业间竞争也延伸到接口背后的存储、弹性、可靠性和数据接入。[Databricks Neon](https://www.databricks.com/company/newsroom/press-releases/databricks-agrees-acquire-neon-help-developers-deliver-ai-systems) · [Mooncake](https://www.databricks.com/blog/mooncake-labs-joins-databricks-accelerate-vision-lakebase) · [Crunchy Data](https://www.crunchydata.com/blog/crunchy-data-joins-snowflake) · [PeerDB](https://clickhouse.com/blog/clickhouse-welcomes-peerdb-adding-the-fastest-postgres-cdc-to-the-fastest-olap-database) · [Xata](https://clickhouse.com/blog/managed-postgres-ga-xata-acquisition)
 
-## 九、Aurora PostgreSQL 与 Neon 的架构和生态
+## 八、Aurora PostgreSQL 与 Neon 的架构和生态
 
 ### Aurora PostgreSQL 怎样复用 AWS 的存储和分析服务
 
 Aurora PostgreSQL 兼容版于 **2017 年 10 月**正式发布。Aurora 的早期设计论文指出，传统云部署在数据库和存储间传输日志与数据页，网络容易变成高吞吐事务的瓶颈。Aurora 将 redo 处理下沉到分布式存储，让计算端主要发送日志，由存储层持久化和维护页面。它也按存储副本做故障恢复和读节点扩展。随后不同形态分别补充弹性计算、分片写入及湖仓分析。[Aurora PostgreSQL 首次 GA](https://aws.amazon.com/blogs/aws/now-available-amazon-aurora-with-postgresql-compatibility/) · [Aurora SIGMOD 设计论文](https://www.amazon.science/publications/amazon-aurora-design-considerations-for-high-throughput-cloud-native-relational-databases)
 
-标准 Aurora PostgreSQL 的同区域集群使用共享集群卷，数据由存储层跨三个可用区复制。一个 writer 承接写入，同一集群最多可配十五个 reader，每个实例各有计算和缓存。共享卷有利于快速增设读节点及故障时提升既有 reader。读节点可有可见性延迟。Aurora Global Database 为跨区域读访问与灾备提供异步存储复制，辅助区域使用自己的集群卷。这一层服务的是 Aurora 的事务数据库，本地 RDS 的 `rds_duckdb` 则另有自己的分析列存表示。[Aurora 复制架构](https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/AuroraPostgreSQL.Replication.html) · [存储冗余](https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/Aurora.Overview.StorageReliability.html)
+标准 Aurora PostgreSQL 的同区域集群使用共享集群卷，数据由存储层跨三个可用区复制。一个 writer 承接写入，同一集群最多可配十五个 reader，每个实例各有计算和缓存。共享卷有利于快速增设读节点及故障时提升既有 reader。读节点可有可见性延迟。Aurora Global Database 为跨区域读访问与灾备提供异步存储复制，辅助区域使用自己的集群卷。这一层服务的是 Aurora 的事务数据库。[Aurora 复制架构](https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/AuroraPostgreSQL.Replication.html) · [存储冗余](https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/Aurora.Overview.StorageReliability.html)
 
 | 日期和能力 | 为什么这么做 | 使用条件与代价 |
 | --- | --- | --- |
@@ -527,42 +416,19 @@ Neon 将有状态的 WAL 和 PG 页面放到 Safekeeper、Pageserver 与对象�
 | **Change Data Feed** | Lakebase → Delta。行级变更持续发布为受管理的 Delta 历史表，当前为 Public Preview | Data Feed 为审计、下游流处理和事件消费保留「发生了什么」。RT 直读适合回答「现在是什么」。[Lakebase CDF](https://docs.databricks.com/aws/en/oltp/projects/lakebase-cdf) |
 | **目录、权限与审计** | Unity Catalog 管理注册表的发现、分析访问权限及相关治理，平台可结合访问事件或审计日志。直接连接事务端时，访问还取决于 Databricks 身份、PG 角色和 PG 对象权限 | 在湖仓入口复用数据治理和审计流程。要覆盖整条链路，应同时看 Unity Catalog 授权、Lakebase 连接身份和 PG 内权限，以及各端产生的审计事件。[RT 权限](https://docs.databricks.com/aws/en/oltp/projects/query-lakehouse-rt) · [Lakebase 连接](https://docs.databricks.com/aws/en/oltp/projects/connect) · [Databricks 审计日志](https://docs.databricks.com/aws/en/admin/system-tables/audit-logs) |
 
-## 十、腾讯 TDSQL PostgreSQL 及周边生态
-
-### 分片 TDSQL、共享存储 TDSQL-C 和托管 PostgreSQL
-
-腾讯公开的技术回顾将这条路线追溯到 2008 年内部使用单机 PostgreSQL 的阶段。业务容量增长后，团队开发可横向扩展的分布式事务执行。2019 年以 **TBase** 开源，项目说明列出 Postgres-XL 作为技术来源，使用协调节点、数据节点和 GTM 管理全局事务。2020 年 12 月腾讯云将分布式 HTAP 数据库 TBase 更名为 **TDSQL PostgreSQL 版**。TDSQL-C PostgreSQL 的公开架构则把日志持久化和更新放入多计算节点共享的存储，用于单集群扩读和计算故障接管。分片节点和共享存储计算节点承担的扩展职责不一样。[腾讯团队技术回顾](https://developer.cloud.tencent.com/article/1864503) · [TBase 架构](https://github.com/Tencent/TBase) · [TDSQL PostgreSQL 产品动态](https://main.qcloudimg.com/raw/document/product/pdf/1129_91698_cn.pdf#page=5) · [TDSQL-C PostgreSQL 架构](https://cloud.tencent.com/product/tdcpg)
-
-| 产品线 | 设计与解决的问题 | 取舍与现状 |
-| --- | --- | --- |
-| **TDSQL PostgreSQL 版** | 历史产品同时提供集中式与分布式形态。分布式形态由 CN 处理接入、解析、优化和分发，DN 管理按分布键切分的数据，需要全局事务协调。TBase 社区项目可用于理解这一技术来源 | 合理分布键能增加容量、可分片写入和并行查询吞吐。缺少分布键的查询可能全节点发送请求，跨分片 Join、更新和事务要付网络与协调开销。腾讯公告自 2026-10-30 下线公有云新购与新建，既有客户及公告列出的部署形态继续服务。[架构](https://cloud.tencent.com/document/product/1129/51089) · [形态选择](https://cloud.tencent.com/document/product/1129/56381) · [查询优化](https://cloud.tencent.com/document/product/1129/39825) · [TBase](https://github.com/Tencent/TBase) · [下线公告](https://cloud.tencent.com/announce/detail/2330) |
-| **TDSQL-C PostgreSQL** | 计算分离，底层使用 Raft 多副本存储，同集群计算共享底层数据。适合增添读计算、减少扩读时的数据重分布，设计更接近 Aurora 的区域共享集群卷 | 扩读主要增加计算，依然受共享 I/O 容量与单写者约束。旧 TDSQL-C PG 服务有向云数据库 PostgreSQL 迁移的公告。腾讯 2026 年在 TDSQL-C 系列展示 Branch 和 Serverless，PG 分支的开放范围按具体产品文档确认。[TDSQL-C 架构](https://cloud.tencent.com/product/tdcpg) · [旧服务公告](https://cloud.tencent.com/document/product/1556/121930) · [团队技术发布](https://developer.cloud.tencent.com/article/2729750) |
-| **腾讯云数据库 PostgreSQL** | 按实例提供托管 PG、高可用、备份和常用扩展。2025 年 9 月发布 PG18，2026 年 11 月发布 PG19 支持，2026 年 7 月产品动态公布 DuckDB 加速 | 用户可以保留常规 PG 运维和事务语义，根据实例规格与版本选加速能力。大版本上线和插件/参数可用性分别看动态和扩展矩阵。[PG18 公告](https://cloud.tencent.com/announce/detail/2140) · [产品动态](https://cloud.tencent.com/document/product/409/48651) · [扩展矩阵](https://cloud.tencent.com/document/product/409/75121) |
-
-TBase 生态还演进出 **TDSQL-A**，历史公开材料描述 TBase V2 上的列存、向量化和 MPP 分析，服务大范围扫描和并行聚合。这个历史设计解释了腾讯为何同时投资分布式事务和独立分析，现售产品和能力范围应从各自的服务文档确认。[TDSQL-A 团队分享](https://developer.cloud.tencent.com/article/1836289)
-
-### TencentDB DuckDB 加速、湖仓及应用后端
-
-| 入口 | 怎样使用 | 什么时候有优势 |
-| --- | --- | --- |
-| **腾讯云 PG 的 `pg_lake` 与 DuckDB 列存** | `CREATE TABLE … USING duckdb` 创建原生列存入口，可直接写入；也可对 PG heap 建 `_duckdb_sync` 镜像，通过后台同步保留原表写入。`Custom Scan (Query Pushdown)` 表示整句下推，`Foreign Scan` 路径可只委托部分扫描 | 全句下推可减少 PG 与 DuckDB 边界上的中间结果，直接列存适合分析数据，镜像适合存量业务。镜像新鲜度可查同步状态及 LSN，SQL 是否整句下推以执行计划为准。[DuckDB 加速指南](https://cloud.tencent.com/document/product/409/134732) |
-| **`cos_fdw`、`starrocks_fdw`、`pgvector` 和 `tencentdb_ai`** | 通过外表读 COS 对象或联查 StarRocks，向量索引和 AI SQL 按扩展能力调用 | 已有 PG 报表可接低频外部数据，常用分析计算也可移到专用 StarRocks。外表读取取决于网络、权限、远端负载和支持的下推功能。[COS FDW](https://cloud.tencent.com/document/product/409/73657) · [StarRocks FDW](https://cloud.tencent.com/document/product/409/111197) · [扩展介绍](https://cloud.tencent.com/document/product/409/75121) |
-| **Oceanus / WeData → DLC** | Flink CDC 从业务 PG 做初始摄取并跟踪 WAL，`iceberg-dlc` sink 将增量形成 COS 上的 Iceberg 表，查询由 DLC 等湖仓计算执行 | 能做跨库汇聚、乱序事件处理和业务变更加工，并隔离源库和湖上分析。需管理复制位点、消费延迟、目标提交和小文件。[Oceanus PG CDC](https://cloud.tencent.com/document/product/849/139463) · [Iceberg DLC sink](https://cloud.tencent.com/document/product/849/139509) · [DLC](https://cloud.tencent.com/product/dlc) |
-| **CloudBase PostgreSQL** | 基于 PG17 提供 PostgREST、RLS、身份认证以及函数和对象存储等应用后端。2026 年 11 月环境分支文档标为 Private Alpha | 面向需要快速上线完整应用的团队，可隔离数据库和后端配置，部署路线可与 Neon 的 BaaS 对照。[PostgreSQL GA](https://docs.cloudbase.net/changelog/updates/postgresql-ga) · [产品概览](https://docs.cloudbase.net/quick-start/pg-overview) · [分支状态](https://cloudbase.cloud.tencent.com/blog/2026/11/10/agent-default-cloud-backend) |
-| **TDSQL Nexa** | `NTS` 纳管数据、跨引擎索引同步和实时入湖。分析入口可讲 PostgreSQL 协议，数据层包含 Lance、Iceberg 和 COS | 适合把关系记录、文档、向量和非结构化数据交给不同引擎处理，又希望保留统一的访问方式。PostgreSQL 协议在这里解决客户端接入，物理架构见第六节。[Nexa 架构](https://cloud.tencent.com/document/product/1845/139495) · [产品动态](https://cloud.tencent.com/document/product/1845/139493) |
-
-## 十一、从约束出发理解架构选型
+## 九、从约束出发理解架构选型
 
 ### 为什么同一类问题会有不同的技术路线
 
 
 
-**为什么都喜欢用 DuckDB，但接进去以后形态不同。** 列式读取、向量化算子、Parquet 等文件访问和可嵌入的 C/C++ 引擎可以复用，产品的主要工程投入随之转向数据怎么送进去、权限怎么沿用、何时可见。`pg_duckdb` 按需把 PG 行存等数据送入分析算子，适合想省建表和同步维护的查询，但扫描仍有逐批读 PG 及转换开销。`rds_duckdb` 将这个成本前移到持续维护列存，反复扫同一批表时可以摊薄。Aurora 则用同一类引擎解决外部湖文件读取，尽量避免把历史数据搬回事务库。[DuckDB 嵌入模型](https://duckdb.org/why_duckdb) · [pg_duckdb](https://github.com/duckdb/pg_duckdb) · [RDS 增量应用](external/rds_duckdb/src/replication.cpp) · [Aurora 湖表直读](https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/query-iceberg-and-parquet-data.html)
+**为什么都喜欢用 DuckDB，但接进去以后形态不同。** 列式读取、向量化算子、Parquet 等文件访问和可嵌入的 C/C++ 引擎可以复用，产品的主要工程投入随之转向数据怎么送进去、权限怎么沿用、何时可见。`pg_duckdb` 按需把 PG 行存等数据送入分析算子，适合想省建表和同步维护的查询，但扫描仍有逐批读 PG 及转换开销。Aurora 则用同一类引擎解决外部湖文件读取，尽量避免把历史数据搬回事务库。[DuckDB 嵌入模型](https://duckdb.org/why_duckdb) · [pg_duckdb](https://github.com/duckdb/pg_duckdb) · [Aurora 湖表直读](https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/query-iceberg-and-parquet-data.html)
 
 **为什么 Databricks 愿意重做存储，其他产品继续用同步。** 独立 CDC 目标可以按下游需求改 schema、做清洗、保留一份长历史，重建与运维也可在目标系统单独进行。它很适合发布有独立生命周期的分析数据。代价是从事务提交到分析可见要经过解码、传输、应用和发布，频繁的小更新还会产生查找、删除标记及压实成本。Databricks 的 Mooncake 复盘明确指出了这种写放大。LTAP 围绕「按原事务快照查询当前状态」设计，由分析节点读共享存储中已经生成的列式表示，再按查询快照合入尚未物化的变化。这样改变了**新鲜度约束的所在位置**。复制进度让位于查询时的快照和增量读取，存储实现和两侧的版本管理更复杂。若下游想消费事件、重放和做状态计算，CDF、Flink 或 Kafka 仍提供单独的价值。[Mooncake 维护者复盘](https://neon.com/blog/pg-mooncake-is-gone-long-live-mooncake) · [Lakebase LTAP](https://docs.databricks.com/aws/en/oltp/projects/ltap-overview) · [RT 快照](https://docs.databricks.com/aws/en/oltp/projects/query-lakehouse-rt) · [Flink 容错](https://nightlies.apache.org/flink/flink-docs-stable/docs/learn-flink/fault_tolerance/)
 
 
-**为什么云厂商在各自的平台上做出这些差异。** Databricks 从湖仓进入应用层，需要应用能用 PG 协议写回，并让生产数据迅速进入已有的 SQL、Agent 和治理工作流，Neon 提供了适合产品化的事务存储及分支基础。AWS 已有 Aurora、S3、Glue 和 Redshift，两个方向各有现成承接方。应用要读湖，就把 DuckDB 放在 Aurora 端，集中分析要读业务数据，就让湖仓或 Redshift 承接复制。火山 AIDAP 文档把生成分析表、开启同步和关闭同步做成显式操作，可以推导它首先解决应用团队接入分析数据的运维成本。腾讯 Nexa 的公开架构面向宽表、文档、向量和非结构化数据，共同命名和权限是跨引擎使用的基础。各家选择的入口与它已经拥有的存储、计算和客户工作流相关。[Databricks 首发](https://www.databricks.com/blog/announcing-lakebase-public-preview) · [AWS 分析接入](https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/zero-etl.html) · [火山生成分析表](https://docs.volcengine.com/docs/aidap/lakebase-generating-analysis-table?lang=zh) · [腾讯 Nexa 架构](https://cloud.tencent.com/document/product/1845/139495)
+
+**为什么云厂商在各自的平台上做出这些差异。** Databricks 从湖仓进入应用层，需要应用能用 PG 协议写回，并让生产数据迅速进入已有的 SQL、Agent 和治理工作流，Neon 提供了适合产品化的事务存储及分支基础。AWS 已有 Aurora、S3、Glue 和 Redshift，两个方向各有现成承接方。应用要读湖，就把 DuckDB 放在 Aurora 端，集中分析要读业务数据，就让湖仓或 Redshift 承接复制。火山 AIDAP 文档把生成分析表、开启同步和关闭同步做成显式操作，可以推导它首先解决应用团队接入分析数据的运维成本。各家选择的入口与它已经拥有的存储、计算和客户工作流相关。[Databricks 首发](https://www.databricks.com/blog/announcing-lakebase-public-preview) · [AWS Zero-ETL](https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/zero-etl.html) · [火山生成分析表](https://docs.volcengine.com/docs/aidap/lakebase-generating-analysis-table?lang=zh)
 
 ### 把这些取舍落实到容量、延迟和恢复
 
@@ -570,18 +436,16 @@ TBase 生态还演进出 **TDSQL-A**，历史公开材料描述 TBase V2 上的�
 
 | 最先遇到的约束 | 为什么会采用这种做法 | 成本落在哪里 |
 | --- | --- | --- |
-| **业务 SQL 改动要小，报表开始拖慢事务** | `rds_duckdb` 在已有 PostgreSQL 接口背后添加列存副本与自动路由，把查询和本地列存同步部署到独立分析只读实例 | RDS 的磁盘、缓存与同步按实例承担。严格写后读还要看目标位点和回退策略。[RDS 分析只读](https://help.aliyun.com/zh/rds/apsaradb-rds-for-postgresql/add-a-duckdb-read-only-instance) |
 | **少量联查跨越 PG、文件、历史湖表** | `pg_duckdb` 或 Aurora 的 DuckDB FDW 让应用和现有驱动继续通过 PG 连接发起查询，按需连接外部数据。取得所需列和范围后，本地引擎完成计算 | 避免长期维护物化副本，换来查询时的对象读取、网络与执行资源消耗。多源查询可见性分别取决于各数据源的快照或读取规则。[pg_duckdb](https://github.com/duckdb/pg_duckdb) · [Aurora 直查湖数据](https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/query-iceberg-and-parquet-data.html) |
 | **多引擎需要独立权限访问同一份分析数据** | `pg_mooncake`、Aurora → S3 Tables 或火山 AIDAP 的分析表同步把业务变更移交给湖；Flink 在业务上需要实时转换时承担状态、窗口和关联。用 Iceberg 等格式发布快照，再用 Catalog 给各引擎同一张表的名字和提交入口 | 物化副本允许单独调计算和保留期限，但要为摄取延迟、重放、更新/删除语义、压实及文件保留负责。Catalog 还能集中发放访问凭据，前提是引擎和存储路径落实授权。[Mooncake 架构](https://github.com/Mooncake-Labs/pg_mooncake/blob/v0.3/docs/ARCHITECTURE.md) · [AIDAP 分析表](https://docs.volcengine.com/docs/aidap/lakebase-generating-analysis-table?lang=zh) · [Iceberg REST](https://iceberg.apache.org/docs/latest/rest-protocol/) |
 | **必须在独立分析计算上尽快看到刚提交的交易** | Databricks LTAP 把行列表示和事务可见性放到共同的存储链路，通过查询快照和增量合并缩短从提交到分析可见的间隔 | 存储服务需要管理列式物化、快照、近期变更和多引擎权限。使用 RT Beta 前应核对查询支持和组织治理要求。[LTAP 架构](https://docs.databricks.com/aws/en/oltp/projects/ltap-overview) · [RT 限制](https://docs.databricks.com/aws/en/oltp/projects/query-lakehouse-rt) |
 | **许多应用、PR 或 Agent 环境偶尔活跃，仍需持久化** | Neon 与 Databricks Lakebase 用存算分离保留数据，再按环境建立计算与分支 | 计算归零可能引入唤醒时间。生产数据在开发或沙箱的分支需明确权限和保留策略。[Neon 分支](https://neon.com/docs/introduction/branching) · [Lakebase 计算配置](https://docs.databricks.com/aws/en/oltp/projects/manage-computes) |
-| **一个主节点的事务写入或容量已到上限** | TDSQL 分布式版、Citus 和 Aurora Limitless 把数据与工作按键分布到多个 shard。扩 reader、缩到零、共享 Catalog 分别解决读容量、空闲利用率和数据发现 | 分片后需要一起设计分片键、事务范围、跨分片查询和迁移。分布偏斜时单个 shard 仍可达到瓶颈。[TDSQL 分布式架构](https://cloud.tencent.com/document/product/1129/51089) · [Citus](https://github.com/citusdata/citus) · [Aurora Limitless](https://aws.amazon.com/blogs/aws/amazon-aurora-postgresql-limitless-database-is-now-generally-available/) |
 
 **用一笔退款把几个约束拆开。** 退款提交后，用户查看订单详情要求读到自己的写入，适合走能确认可见性的 PG 读路径。营业看板可以容纳秒级的可见性延迟，就可以用已同步的列存，测量从提交到 SQL 首次读到退款的时间。若看板要求查到查询开始前已提交的结果，同时又想隔离扫描算力，才有理由评估 LTAP 直读。财务离线审计更在意整个结算周期可回放，适合把变更写成带保留策略的 Delta 或 Iceberg 分析表。风控要持续关联支付、订单、退款的事件时间，Flink 的状态和迟到处理这时才有价值。[RDS 路由一致性](https://help.aliyun.com/zh/rds/apsaradb-rds-for-postgresql/use-the-rds-duckdb-extension/) · [Lakehouse//RT 快照](https://docs.databricks.com/aws/en/oltp/projects/query-lakehouse-rt) · [Lakebase CDF](https://docs.databricks.com/aws/en/oltp/projects/lakebase-cdf) · [Flink 事件时间](https://nightlies.apache.org/flink/flink-docs-stable/docs/concepts/time/)
 
 对这几条路径分别测量，才能检验架构取舍。高峰期上报源库 P99 提交延迟、分析 P99 和可见性延迟，可以看出隔离是否生效。增加 RO 时同时测新增节点初始化时长、复制或共享存储带宽和同步追赶时间，可以判断瓶颈属于节点还是存储层。对分支与缩到零则分别测建分支速度、首次连接时间和缓存热身后的查询表现。这样能将「实时」「弹性」「共享」等产品说法还原为业务可验证的指标。
 
-## 十二、Ray 在湖仓与 AI 计算中的位置
+## 十、Ray 在湖仓与 AI 计算中的位置
 
 ### Ray 是什么，为什么需要它
 
@@ -615,11 +479,11 @@ Ray Data 把数据划成 Arrow 或 pandas **block**，按块调度读取和变�
 | **Ray Serve / Serve LLM** | Serve 负责部署、副本、请求路由、动态合批及扩缩，Serve LLM 可接 vLLM 等推理实现。vLLM 管模型内部的推理执行、KV 缓存和 token 调度 | 适用于在线请求的模型组合、异构副本或复杂路由。在线成批可提高吞吐，也要把排队时间计入首 token 延迟和尾延迟。[动态合批](https://docs.ray.io/en/latest/serve/advanced-guides/dyn-req-batch.html) · [Ray Serve LLM 与 vLLM](https://www.anyscale.com/blog/high-performance-distributed-inference-ray-serve-llm-vllm-google-kubernetes-gke) |
 | **KubeRay / Anyscale** | KubeRay 是 Kubernetes Operator，`RayCluster` 管集群、`RayJob` 管批作业、`RayService` 管长驻服务。Anyscale 提供托管集群、作业和服务 | Kubernetes 负责 Pod 和节点，Ray 负责 Pod 内外的应用级任务、对象与 Actor。托管入口把集群创建、扩缩和运维交给平台。[KubeRay](https://docs.ray.io/en/latest/kuberay/index.html) · [Anyscale 架构](https://docs.anyscale.com/get-started/architecture) |
 
-### Databricks、腾讯和火山怎样接入 Ray
+
+### Databricks 和火山怎样接入 Ray
 
 | 产品 | 公开接入方式 | 为什么这样接 |
 | --- | --- | --- |
-| **腾讯 TDSQL Nexa** | 官方将 Ray 列为 AI 计算引擎的兼容接口，举例为文档解析拆分、视频拆条和转码。NTS 负责异构索引同步和实时入湖，COS 与 Lance、Iceberg 承担湖存储 | 批量模型处理的资源和节奏与事务、SQL 扫描或向量召回不同，因此产品提供各自的计算入口，再组合到同一数据链路。Ray 版本、部署拓扑和具体作业库以产品实际开放的接口为准。[Nexa 架构](https://cloud.tencent.com/document/product/1845/139495) · [Nexa 数据加工场景](https://cloud.tencent.com/document/product/1845/139502) |
 | **Databricks** | 经典计算可用 Ray on Spark，在支持的配置下通过 `ray.data.from_spark()` 从 Spark DataFrame 向 Ray 交数据。Ray 结果可经 Unity Catalog Volume 暂存，再由 Spark 写入目录表。AI Runtime 另提供 Ray 作业入口，可从 Unity Catalog Volume 或 SQL warehouse 取数。该入口当前按固定节点数和单一加速器类型执行 | Spark 处理关系型 ETL、过滤和治理接入，Ray 处理 Python 模型与异构任务。同一份平台数据也能服务 Lakebase 应用，Lakehouse//RT 的独立分析计算另有事务快照读取机制。[Spark 与 Ray 互操作](https://docs.databricks.com/aws/en/machine-learning/ray/connect-spark-ray) · [AI Runtime](https://docs.databricks.com/aws/en/machine-learning/ai-runtime/develop-workloads/ray) · [Lakehouse//RT](https://docs.databricks.com/aws/en/oltp/projects/query-lakehouse-rt) |
 | **字节／火山引擎** | MLP 自定义任务提供 Ray On MLP，EMR on VKE 通过 KubeRay 部署 Ray。湖仓一体分析服务 LAS 的 Daft 也以 Ray 调度分布式 Swordfish。字节 Seed 发起了强化学习训练项目 verl | MLP、VKE 和 LAS 分别提供训练作业入口、集群入口和多模态执行引擎。AIDAP Lakebase 的公开数据路径是 PostgreSQL 业务表与分析表之间的托管同步。[Ray On MLP](https://docs.volcengine.com/docs/ml-platform/ray-distributed-task-submission?lang=zh) · [Ray on VKE](https://docs.volcengine.com/docs/e-map-reduce/rayon-vke-product-introduction?lang=zh) · [LAS Daft 原理](https://docs.volcengine.com/docs/lake-ai-service/technical-principle?lang=en) · [verl](https://github.com/verl-project/verl) |
 
@@ -713,13 +577,12 @@ Daft 开发商 Eventual 也公布了自己的对照。在八台 `g6.xlarge` 上�
 - [Quack 概览](https://duckdb.org/docs/2.0/quack/overview) 与 [DuckDB Scales](https://duckdb.org/2026/12/01/duckdb-scales)：远程协议与分布式执行两条扩展路线的官方说明。
 - [DuckDB 并发模型](https://duckdb.org/docs/2.0/connect/concurrency)：为什么单进程写入、多进程共享需要额外方案。
 
-### PostgreSQL 集成：pg_duckdb、pg_mooncake、rds_duckdb
+### PostgreSQL 集成：pg_duckdb 与 pg_mooncake
 
 - [pg_duckdb README](https://github.com/duckdb/pg_duckdb/blob/v1.2.2/README.md)：在 PG 内托管 DuckDB 的部署、权限与扩展边界。
 - [MotherDuck：pg_duckdb 发布文章](https://motherduck.com/blog/pg_duckdb-postgresql-extension-for-duckdb-motherduck/)：项目起源与“同一条 SQL 联查 PG 和文件”的动机。
 - [pg_mooncake v0.3 架构](https://github.com/Mooncake-Labs/pg_mooncake/blob/v0.3/docs/ARCHITECTURE.md)：Moonlink 如何用全量复制加逻辑复制维护 Iceberg 镜像。
 - [pg_mooncake v0.3 发布](https://github.com/Mooncake-Labs/pg_mooncake/releases/tag/v0.3)：版本范围与迁移限制的一手记录。
-- [rds_duckdb 产品文档](https://help.aliyun.com/zh/rds/apsaradb-rds-for-postgresql/duckdb-analytics-acceleration/) 与 [RDS PG 发布记录](https://help.aliyun.com/zh/rds/apsaradb-rds-for-postgresql/rds-pg)：RDS 上的列存加速、分析只读实例与版本演进。
 - [PostgreSQL 系统目录](https://www.postgresql.org/docs/current/catalogs.html)：理解 PG 插件、权限与元数据的官方入口。
 
 ### Lakebase、Neon 与 LTAP
@@ -764,4 +627,3 @@ Daft 开发商 Eventual 也公布了自己的对照。在八台 `g6.xlarge` 上�
 - [Aurora 复制](https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/AuroraPostgreSQL.Replication.html) 与 [存储可靠性](https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/Aurora.Overview.StorageReliability.html)：共享集群卷、读节点与跨区复制。
 - [Aurora 湖表直查](https://docs.aws.amazon.com/AmazonRDS/latest/AuroraUserGuide/aurora-analytics-how-it-works.html)：在 PG 会话里联查 Iceberg/Parquet 的执行机制。
 - [AWS 与 DuckLabs](https://aws.amazon.com/blogs/big-data/aws-and-ducklabs-building-the-future-of-analytics-together/)：DuckDB 在 AWS 分析产品中的角色背景。
-

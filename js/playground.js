@@ -14,7 +14,71 @@
   var panelBody = document.getElementById('sql-panel-body');
   var tabs = Array.prototype.slice.call(document.querySelectorAll('.sql-tab'));
   var sideEngines = Array.prototype.slice.call(document.querySelectorAll('.side-engine'));
+  var recentList = document.getElementById('recent-list');
   var isMac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent || '');
+  var HISTORY_KEY = 'huey97.sqlHistory.v1';
+
+  function loadHistory() {
+    var empty = { duckdb: [], pg: [], sqlite: [] };
+    try {
+      var raw = localStorage.getItem(HISTORY_KEY);
+      var data = raw ? JSON.parse(raw) : null;
+      if (!data || typeof data !== 'object') return empty;
+      ['duckdb', 'pg', 'sqlite'].forEach(function (k) {
+        if (Array.isArray(data[k])) {
+          empty[k] = data[k].filter(function (x) { return typeof x === 'string'; }).slice(0, 10);
+        }
+      });
+    } catch (e) {}
+    return empty;
+  }
+
+  var history = loadHistory();
+
+  function saveHistory() {
+    try { localStorage.setItem(HISTORY_KEY, JSON.stringify(history)); } catch (e) {}
+  }
+
+  function recordHistory(sql) {
+    var s = (sql || '').trim();
+    if (!s) return;
+    if (s.length > 5000) s = s.slice(0, 5000);
+    var arr = history[state.engine] || [];
+    arr = arr.filter(function (x) { return x !== s; });
+    arr.unshift(s);
+    history[state.engine] = arr.slice(0, 10);
+    saveHistory();
+    renderRecent();
+  }
+
+  function renderRecent() {
+    if (!recentList) return;
+    recentList.textContent = '';
+    var arr = (history[state.engine] || []).slice(0, 4);
+    if (!arr.length) {
+      var empty = document.createElement('p');
+      empty.className = 'recent-empty';
+      empty.textContent = root.dataset.uiLang === 'zh' ? '暂无记录' : 'No runs yet';
+      recentList.appendChild(empty);
+      return;
+    }
+    arr.forEach(function (sql) {
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'side-item side-history';
+      btn.title = sql;
+      var label = document.createElement('span');
+      label.className = 'history-label';
+      label.textContent = sql.replace(/\s+/g, ' ').trim();
+      btn.appendChild(label);
+      btn.addEventListener('click', function () {
+        setEditorSQL(sql);
+        drafts[state.engine] = sql;
+        runSQL(sql);
+      });
+      recentList.appendChild(btn);
+    });
+  }
 
   var VENDOR_DUCKDB_MODULE = new URL('vendor/duckdb/duckdb-browser.mjs', document.baseURI).href;
   var VENDOR_PGLITE_MODULE = new URL('vendor/pglite/index.js', document.baseURI).href;
@@ -507,6 +571,7 @@
 
   async function runSQL(sql) {
     if (state.busy) return;
+    recordHistory(sql);
     var engine = state.engine;
     var l = L();
     setBusy(true);
@@ -639,6 +704,7 @@
       btn.setAttribute('aria-pressed', String(sel));
     });
     if (panelBody) panelBody.setAttribute('aria-labelledby', 'sql-tab-' + engine);
+    renderRecent();
   }
 
   function activateTab(engine) {
@@ -712,6 +778,7 @@
 
   selectTabUI(state.engine);
   renderSamples();
+  renderRecent();
   drafts[state.engine] = SQL[state.engine].monthly;
   setEditorSQL(drafts[state.engine]);
 
@@ -731,6 +798,7 @@
 
   document.addEventListener('uilangchange', function () {
     renderSamples();
+    renderRecent();
     if (results.querySelector('.sql-empty')) renderEmpty();
     if (kbdHint) kbdHint.textContent = isMac ? '⌘ ↵' : 'Ctrl ↵';
     if (!state.busy && !statusEl.classList.contains('is-error')) {

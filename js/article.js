@@ -130,49 +130,9 @@
       '<text class="fd-label" x="850" y="152">权限 / 凭据</text>',
       '</svg>'
     ].join(''),
-    rds: [
-      '<svg viewBox="0 0 900 310" role="img" aria-label="rds_duckdb 查询转发与增量同步示意">',
-      '<defs><marker id="fd-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z"></path></marker></defs>',
-      '<rect class="fd-cluster" x="168" y="26" width="712" height="256" rx="14"></rect>',
-      '<text class="fd-sub" x="186" y="50">RDS PostgreSQL 实例</text>',
-      '<rect class="fd-node" x="20" y="126" width="112" height="50" rx="10"></rect>',
-      '<text class="fd-text" x="76" y="149" text-anchor="middle">应用</text>',
-      '<text class="fd-sub" x="76" y="166" text-anchor="middle">SQL 客户端</text>',
-      '<rect class="fd-core" x="198" y="64" width="178" height="58" rx="10"></rect>',
-      '<text class="fd-text" x="287" y="89" text-anchor="middle">PG 后端</text>',
-      '<text class="fd-sub" x="287" y="107" text-anchor="middle">规划钩子 / Custom Scan</text>',
-      '<rect class="fd-data" x="198" y="190" width="152" height="58" rx="10"></rect>',
-      '<text class="fd-text" x="274" y="215" text-anchor="middle">PG 行存</text>',
-      '<text class="fd-sub" x="274" y="233" text-anchor="middle">heap + 索引</text>',
-      '<rect class="fd-node" x="400" y="198" width="156" height="48" rx="10"></rect>',
-      '<text class="fd-text" x="478" y="219" text-anchor="middle">逻辑同步 worker</text>',
-      '<text class="fd-sub" x="478" y="236" text-anchor="middle">解码 WAL / 应用增量</text>',
-      '<rect class="fd-core" x="430" y="64" width="196" height="58" rx="10"></rect>',
-      '<text class="fd-text" x="528" y="89" text-anchor="middle">连接 worker</text>',
-      '<text class="fd-sub" x="528" y="107" text-anchor="middle">DuckDB 执行</text>',
-      '<rect class="fd-data" x="700" y="190" width="156" height="58" rx="10"></rect>',
-      '<text class="fd-text" x="778" y="215" text-anchor="middle">DuckDB 列存</text>',
-      '<text class="fd-sub" x="778" y="233" text-anchor="middle">本地持久文件</text>',
-      '<path class="fd-line" d="M132,146 L160,146 L160,96 L194,96" marker-end="url(#fd-arrow)"></path>',
-      '<text class="fd-label" x="150" y="132" text-anchor="middle">SQL</text>',
-      '<path class="fd-line" d="M287,122 L287,186" marker-end="url(#fd-arrow)"></path>',
-      '<text class="fd-label" x="296" y="158">执行或回退</text>',
-      '<path class="fd-line" d="M376,93 L426,93" marker-end="url(#fd-arrow)"></path>',
-      '<text class="fd-label" x="401" y="83" text-anchor="middle">SELECT 转发</text>',
-      '<path class="fd-line" d="M350,192 L424,130" marker-end="url(#fd-arrow)"></path>',
-      '<text class="fd-label" x="356" y="158">初次 COPY</text>',
-      '<path class="fd-line fd-dash" d="M350,219 L396,219" marker-end="url(#fd-arrow)"></path>',
-      '<text class="fd-label" x="373" y="210" text-anchor="middle">WAL</text>',
-      '<path class="fd-line fd-dash" d="M478,194 L478,128" marker-end="url(#fd-arrow)"></path>',
-      '<text class="fd-label" x="486" y="165">写入增量</text>',
-      '<path class="fd-line" d="M626,93 L660,93 L660,210 L696,210" marker-end="url(#fd-arrow)"></path>',
-      '<text class="fd-label" x="640" y="83">读写文件</text>',
-      '</svg>'
-    ].join('')
   };
   var DIAGRAM_CAPTIONS = {
-    lakebase: '图：Lakebase 的 WAL → Pageserver → 对象存储链路，以及 Lakehouse//RT 按查询快照读取事务存储（依据 Databricks 文档重绘）',
-    rds: '图：rds_duckdb 的查询转发与增量同步路径（按原文重绘）'
+    lakebase: '图：Lakebase 的 WAL → Pageserver → 对象存储链路，以及 Lakehouse//RT 按查询快照读取事务存储（依据 Databricks 文档重绘）'
   };
 
   function neutraliseLocalRefs(container) {
@@ -308,7 +268,7 @@
       tmp.innerHTML = html;
       applyEnhancements(tmp);
       mount.innerHTML = '';
-      mount.appendChild(tmp);
+      while (tmp.firstChild) mount.appendChild(tmp.firstChild);
       buildTOC(mount);
       observeHeadings(mount);
       updateReadingTime();
