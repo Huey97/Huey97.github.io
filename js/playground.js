@@ -51,32 +51,62 @@
     renderRecent();
   }
 
+  function suggestions() {
+    if (state.engine === 'duckdb') {
+      return [
+        { name: 'analytics.sql', sql: SQL.duckdb.monthly },
+        { name: 'jobs.sql', sql: SQL.duckdb.mix },
+        { name: 'remote_csv.sql', sql: SQL.duckdb.remote }
+      ];
+    }
+    if (state.engine === 'pg') {
+      return [
+        { name: 'analytics.sql', sql: SQL.pg.monthly },
+        { name: 'recent.sql', sql: SQL.pg.recent }
+      ];
+    }
+    return [
+      { name: 'analytics.sql', sql: SQL.sqlite.monthly },
+      { name: 'recent.sql', sql: SQL.sqlite.recent }
+    ];
+  }
+
+  function historyName(sql) {
+    var list = suggestions();
+    for (var i = 0; i < list.length; i++) {
+      if (list[i].sql === sql) return list[i].name;
+    }
+    var line = sql.replace(/\s+/g, ' ').trim().replace(/;\s*$/, '');
+    return line.length > 38 ? line.slice(0, 37) + '…' : line;
+  }
+
+  function recentButton(sql, name) {
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'side-item side-history';
+    btn.title = sql;
+    var label = document.createElement('span');
+    label.className = 'history-label';
+    label.textContent = name;
+    btn.appendChild(label);
+    btn.addEventListener('click', function () {
+      setEditorSQL(sql);
+      drafts[state.engine] = sql;
+      runSQL(sql);
+    });
+    recentList.appendChild(btn);
+  }
+
   function renderRecent() {
     if (!recentList) return;
     recentList.textContent = '';
     var arr = (history[state.engine] || []).slice(0, 4);
-    if (!arr.length) {
-      var empty = document.createElement('p');
-      empty.className = 'recent-empty';
-      empty.textContent = root.dataset.uiLang === 'zh' ? '暂无记录' : 'No runs yet';
-      recentList.appendChild(empty);
+    if (arr.length) {
+      arr.forEach(function (sql) { recentButton(sql, historyName(sql)); });
       return;
     }
-    arr.forEach(function (sql) {
-      var btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'side-item side-history';
-      btn.title = sql;
-      var label = document.createElement('span');
-      label.className = 'history-label';
-      label.textContent = sql.replace(/\s+/g, ' ').trim();
-      btn.appendChild(label);
-      btn.addEventListener('click', function () {
-        setEditorSQL(sql);
-        drafts[state.engine] = sql;
-        runSQL(sql);
-      });
-      recentList.appendChild(btn);
+    suggestions().slice(0, 3).forEach(function (item) {
+      recentButton(item.sql, item.name);
     });
   }
 
