@@ -1,8 +1,8 @@
 (function () {
   var root = document.documentElement;
-  var section = document.getElementById('playground');
+  var heroVisual = document.getElementById('hero-visual');
   var editor = document.getElementById('sql-editor');
-  if (!section || !editor) return;
+  if (!heroVisual || !editor) return;
 
   var results = document.getElementById('sql-results');
   var statusEl = document.getElementById('sql-status');
@@ -10,9 +10,10 @@
   var resetBtn = document.getElementById('sql-reset');
   var samplesEl = document.getElementById('sql-samples');
   var kbdHint = document.getElementById('sql-kbd');
-  var panel = document.querySelector('.sql-panel');
+  var panel = document.querySelector('.sql-window');
   var panelBody = document.getElementById('sql-panel-body');
   var tabs = Array.prototype.slice.call(document.querySelectorAll('.sql-tab'));
+  var sideEngines = Array.prototype.slice.call(document.querySelectorAll('.side-engine'));
   var isMac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent || '');
 
   var VENDOR_DUCKDB_MODULE = new URL('vendor/duckdb/duckdb-browser.mjs', document.baseURI).href;
@@ -276,9 +277,8 @@
         var v = rows[r][i];
         if (v === null || v === undefined) continue;
         seen = true;
-        var numeric = typeof v === 'number' || typeof v === 'bigint' ||
-          (typeof v === 'string' && /^-?\d+(\.\d+)?$/.test(v));
-        if (!numeric) return false;
+        var s = fmt(v);
+        if (s === null || !/^-?\d+(\.\d+)?$/.test(s)) return false;
       }
       return seen;
     });
@@ -548,6 +548,11 @@
       t.setAttribute('aria-selected', String(sel));
       t.tabIndex = sel ? 0 : -1;
     });
+    sideEngines.forEach(function (btn) {
+      var sel = btn.dataset.engine === engine;
+      btn.classList.toggle('is-active', sel);
+      btn.setAttribute('aria-pressed', String(sel));
+    });
     if (panelBody) panelBody.setAttribute('aria-labelledby', 'sql-tab-' + engine);
   }
 
@@ -565,6 +570,13 @@
 
   tabs.forEach(function (tab) {
     tab.addEventListener('click', function () { activateTab(tab.dataset.engine); });
+  });
+
+  sideEngines.forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      activateTab(btn.dataset.engine);
+      btn.blur();
+    });
   });
 
   document.querySelector('.sql-tabs').addEventListener('keydown', function (e) {
@@ -623,11 +635,13 @@
       entries.forEach(function (entry) {
         if (entry.isIntersecting) {
           io.disconnect();
-          prepareEngine(state.engine);
+          if (!(navigator.connection && navigator.connection.saveData)) {
+            prepareEngine(state.engine);
+          }
         }
       });
     }, { rootMargin: '0px' });
-    io.observe(section);
+    io.observe(heroVisual);
   }
 
   document.addEventListener('uilangchange', function () {

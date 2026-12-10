@@ -58,7 +58,6 @@
       </a>
 
       <nav class="nav-links" id="nav-links" aria-label="Main">
-        <a href="#playground"><span data-lang="en">Playground</span><span data-lang="zh">试验场</span></a>
         <a href="#about"><span data-lang="en">About</span><span data-lang="zh">关于</span></a>
         <a href="#focus"><span data-lang="en">Focus</span><span data-lang="zh">方向</span></a>
         <a href="#projects"><span data-lang="en">Projects</span><span data-lang="zh">项目</span></a>
@@ -104,14 +103,11 @@
   <main id="main" tabindex="-1">
     <section class="hero" id="top">
       <div class="container">
-        <a class="announce" href="#playground">
-          <span class="announce-tag"><span data-lang="en">New</span><span data-lang="zh">新</span></span>
-          <span data-lang="en">PostgreSQL &amp; DuckDB — a live SQL playground on this page</span>
-          <span data-lang="zh">PostgreSQL 与 DuckDB，就在本页运行</span>
-          <svg class="announce-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M5 12h14"/><path d="M13 6l6 6-6 6"/>
-          </svg>
-        </a>
+        <span class="announce">
+          <span class="announce-tag"><span data-lang="en">Live</span><span data-lang="zh">实时</span></span>
+          <span data-lang="en">Real PostgreSQL &amp; DuckDB — edit and run the query below</span>
+          <span data-lang="zh">真实的 PostgreSQL 与 DuckDB——直接改下方 SQL 并运行</span>
+        </span>
         <h1>
           <span data-lang="en">PostgreSQL &amp; DuckDB,<br>in depth.</span>
           <span data-lang="zh">深入 PostgreSQL 与 DuckDB。</span>
@@ -145,75 +141,17 @@
           </ul>
         </div>
 
-        <a class="hero-visual reveal" id="hero-visual" href="#playground" aria-label="Jump to the SQL playground">
+        <div class="hero-visual reveal" id="hero-visual">
           <span class="engine-chip engine-chip-a" aria-hidden="true"><span class="engine-dot engine-dot-pg"></span>PGlite · PostgreSQL in WASM</span>
           <span class="engine-chip engine-chip-b" aria-hidden="true"><span class="engine-dot engine-dot-duck"></span>DuckDB-WASM</span>
-          <div class="window" aria-hidden="true">
+
+          <div class="window sql-window">
             <div class="window-bar">
               <span class="dot dot-r" aria-hidden="true"></span>
               <span class="dot dot-y" aria-hidden="true"></span>
               <span class="dot dot-g" aria-hidden="true"></span>
               <span class="window-title">query.sql — huey97</span>
-              <span class="window-badge"><span class="live-dot" aria-hidden="true"></span>DuckDB</span>
-            </div>
-            <div class="window-body">
-              <aside class="window-side" aria-hidden="true">
-                <p class="side-head">Databases</p>
-                <p class="side-item"><span class="side-dot side-dot-blue"></span>PostgreSQL</p>
-                <p class="side-item"><span class="side-dot side-dot-orange"></span>DuckDB</p>
-                <p class="side-item"><span class="side-dot side-dot-green"></span>Parquet</p>
-                <p class="side-head">Recent</p>
-                <p class="side-item side-file">analytics.sql</p>
-                <p class="side-item side-file">plans.md</p>
-                <p class="side-item side-file">benchmarks.duckdb</p>
-              </aside>
-              <div class="window-main">
-                <pre class="code"><code><span class="c-k">SELECT</span>
-  date_trunc(<span class="c-s">'month'</span>, created_at) <span class="c-k">AS</span> month,
-  count_if(engine = <span class="c-s">'duckdb'</span>) <span class="c-k">AS</span> duckdb_jobs,
-  approx_quantile(latency_ms, <span class="c-n">0.95</span>) <span class="c-k">AS</span> p95
-<span class="c-k">FROM</span> query_log
-<span class="c-k">WHERE</span> created_at &gt;= now() - <span class="c-k">INTERVAL</span> <span class="c-s">'90 days'</span>
-<span class="c-k">GROUP BY</span> <span class="c-n">1</span>
-<span class="c-k">ORDER BY</span> <span class="c-n">1</span> <span class="c-k">DESC</span>;</code></pre>
-                <table class="result">
-                  <thead>
-                    <tr><th scope="col">month</th><th scope="col">duckdb_jobs</th><th scope="col">p95</th></tr>
-                  </thead>
-                  <tbody>
-                    <tr><td>2026-12-01</td><td>1,284</td><td>12.4 ms</td></tr>
-                    <tr><td>2026-11-01</td><td>1,092</td><td>11.8 ms</td></tr>
-                    <tr><td>2026-10-01</td><td>987</td><td>13.1 ms</td></tr>
-                  </tbody>
-                </table>
-                <p class="window-status">3 rows · 12 ms <span>via DuckDB</span></p>
-              </div>
-            </div>
-          </div>
-          <span class="visual-cta">
-            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>
-            <span data-lang="en">Jump to the live SQL editor</span>
-            <span data-lang="zh">前往在线 SQL 编辑器</span>
-          </span>
-        </a>
-      </div>
-    </section>
-
-    <section class="section playground-section" id="playground">
-      <div class="container">
-        <h2 class="reveal">
-          <span data-lang="en">SQL playground.</span>
-          <span data-lang="zh">SQL 试验场。</span>
-        </h2>
-        <p class="section-intro reveal">
-          <span data-lang="en">A real PostgreSQL (PGlite) and DuckDB, compiled to WebAssembly and running on this page. Edit a query and hit Run — everything executes locally in your browser.</span>
-          <span data-lang="zh">真正的 PostgreSQL（PGlite）与 DuckDB，编译为 WebAssembly 直接在本页运行。改一句 SQL 点执行——全部在浏览器本地完成。</span>
-        </p>
-
-        <div class="sql-panel reveal">
-          <header class="sql-head">
-            <div class="sql-head-left">
-              <div class="sql-tabs" role="tablist" aria-label="SQL engine">
+              <div class="sql-tabs window-tabs" role="tablist" aria-label="SQL engine">
                 <button type="button" class="sql-tab" role="tab" id="sql-tab-duckdb" aria-controls="sql-panel-body" data-engine="duckdb" aria-selected="true">
                   <span class="engine-dot engine-dot-duck" aria-hidden="true"></span>DuckDB
                 </button>
@@ -221,66 +159,79 @@
                   <span class="engine-dot engine-dot-pg" aria-hidden="true"></span>PostgreSQL
                 </button>
               </div>
+              <span class="window-badge sql-status" id="sql-status" role="status" aria-live="polite"></span>
             </div>
-            <div class="sql-head-right">
-              <span class="sql-status" id="sql-status" role="status" aria-live="polite"></span>
-            </div>
-          </header>
 
-          <div class="sql-main" id="sql-panel-body" role="tabpanel" aria-labelledby="sql-tab-duckdb">
-            <div class="sql-editor-pane">
-              <div class="sql-toolbar">
-                <span class="sql-file">query.sql</span>
-                <div class="sql-actions">
-                  <button type="button" class="btn btn-outline btn-sm" id="sql-reset">
-                    <span data-lang="en">Reset</span>
-                    <span data-lang="zh">重置</span>
-                  </button>
-                  <button type="button" class="btn btn-primary btn-sm" id="sql-run">
-                    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>
-                    <span data-lang="en">Run</span>
-                    <span data-lang="zh">执行</span>
-                    <kbd class="sql-kbd" id="sql-kbd">Ctrl ↵</kbd>
-                  </button>
+            <div class="window-body">
+              <aside class="window-side" aria-label="Databases">
+                <p class="side-head">Databases</p>
+                <button type="button" class="side-item side-engine" data-engine="pg">
+                  <span class="side-dot side-dot-blue" aria-hidden="true"></span>PostgreSQL
+                </button>
+                <button type="button" class="side-item side-engine is-active" data-engine="duckdb">
+                  <span class="side-dot side-dot-orange" aria-hidden="true"></span>DuckDB
+                </button>
+                <p class="side-item"><span class="side-dot side-dot-green" aria-hidden="true"></span>Parquet</p>
+                <p class="side-head">Recent</p>
+                <p class="side-item side-file">analytics.sql</p>
+                <p class="side-item side-file">plans.md</p>
+                <p class="side-item side-file">benchmarks.duckdb</p>
+              </aside>
+
+              <div class="window-main" id="sql-panel-body" role="tabpanel" aria-labelledby="sql-tab-duckdb">
+                <div class="sql-toolbar">
+                  <span class="sql-file">query.sql</span>
+                  <div class="sql-actions">
+                    <button type="button" class="btn btn-outline btn-sm" id="sql-reset">
+                      <span data-lang="en">Reset</span>
+                      <span data-lang="zh">重置</span>
+                    </button>
+                    <button type="button" class="btn btn-primary btn-sm" id="sql-run">
+                      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>
+                      <span data-lang="en">Run</span>
+                      <span data-lang="zh">执行</span>
+                      <kbd class="sql-kbd" id="sql-kbd">Ctrl ↵</kbd>
+                    </button>
+                  </div>
                 </div>
-              </div>
-              <textarea id="sql-editor" class="sql-editor" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="SQL editor"></textarea>
-              <div class="sql-samples" id="sql-samples">
-                <span class="sql-samples-label">
-                  <span data-lang="en">Examples</span>
-                  <span data-lang="zh">示例</span>
-                </span>
-                <span class="sql-samples-hint">
-                  <span data-lang="en">click to load &amp; run</span>
-                  <span data-lang="zh">点击即填入并执行</span>
-                </span>
-              </div>
-            </div>
-            <div class="sql-results-pane" id="sql-results">
-              <div class="sql-empty">
-                <div class="sql-empty-text">
-                  <span data-lang="en">Run a query to see results.</span>
-                  <span data-lang="zh">运行查询后在这里查看结果。</span>
+                <textarea id="sql-editor" class="sql-editor" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="SQL editor"></textarea>
+                <div class="sql-samples" id="sql-samples">
+                  <span class="sql-samples-label">
+                    <span data-lang="en">Examples</span>
+                    <span data-lang="zh">示例</span>
+                  </span>
+                  <span class="sql-samples-hint">
+                    <span data-lang="en">click to load &amp; run</span>
+                    <span data-lang="zh">点击即填入并执行</span>
+                  </span>
                 </div>
-                <p class="sql-empty-hint">
-                  <kbd>Ctrl/⌘ ↵</kbd>
-                  <span data-lang="en">to run</span>
-                  <span data-lang="zh">执行</span>
+                <div class="sql-results-pane" id="sql-results">
+                  <div class="sql-empty">
+                    <div class="sql-empty-text">
+                      <span data-lang="en">Run a query to see results.</span>
+                      <span data-lang="zh">运行查询后在这里查看结果。</span>
+                    </div>
+                    <p class="sql-empty-hint">
+                      <kbd>Ctrl/⌘ ↵</kbd>
+                      <span data-lang="en">to run</span>
+                      <span data-lang="zh">执行</span>
+                    </p>
+                  </div>
+                </div>
+                <p class="window-foot">
+                  <span class="live-dot" aria-hidden="true"></span>
+                  <span data-lang="en">Runs locally — PGlite + DuckDB-WASM</span>
+                  <span data-lang="zh">本地运行——PGlite + DuckDB-WASM</span>
                 </p>
               </div>
             </div>
           </div>
 
-          <footer class="sql-foot">
-            <span>
-              <span data-lang="en">Powered by PGlite (PostgreSQL in WASM) and DuckDB-WASM — your queries never leave the browser.</span>
-              <span data-lang="zh">由 PGlite（WASM 版 PostgreSQL）与 DuckDB-WASM 驱动——查询不会离开你的浏览器。</span>
-            </span>
-            <span class="sql-local"><span class="live-dot" aria-hidden="true"></span>
-              <span data-lang="en">Runs locally</span>
-              <span data-lang="zh">本地运行</span>
-            </span>
-          </footer>
+          <p class="demo-caption">
+            <span class="live-dot" aria-hidden="true"></span>
+            <span data-lang="en">This is editable — change the SQL and press Run</span>
+            <span data-lang="zh">这是可编辑的——直接改 SQL，点 Run 执行</span>
+          </p>
         </div>
       </div>
     </section>
@@ -485,11 +436,6 @@
           <span data-lang="en">Community contributions.</span>
           <span data-lang="zh">社区贡献。</span>
         </h2>
-        <p class="section-intro reveal">
-          <span data-lang="en">Upstream work on the engines I use daily: one patch merged into DuckDB, two bug reports credited in PostgreSQL core commits.</span>
-          <span data-lang="zh">把日常使用的引擎回馈上游：一个补丁已合入 DuckDB，两个 bug 报告获 PostgreSQL 内核提交致谢。</span>
-        </p>
-
         <div class="contrib-list reveal">
           <article class="contrib-item">
             <div class="contrib-side">
@@ -627,7 +573,6 @@
           <span data-lang="zh">Song Hongyu · 数据库工程师 · PostgreSQL &amp; DuckDB</span>
         </p>
         <nav class="footer-links" aria-label="Footer">
-          <a href="#playground"><span data-lang="en">Playground</span><span data-lang="zh">试验场</span></a>
           <a href="#about"><span data-lang="en">About</span><span data-lang="zh">关于</span></a>
           <a href="#projects"><span data-lang="en">Projects</span><span data-lang="zh">项目</span></a>
           <a href="#contributions"><span data-lang="en">Contributions</span><span data-lang="zh">贡献</span></a>
