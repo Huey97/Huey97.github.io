@@ -207,6 +207,19 @@
     tocEl.appendChild(frag);
   }
 
+  function keepTOCLinkVisible(link) {
+    var box = link.closest('.article-toc');
+    if (!box) return;
+    var boxRect = box.getBoundingClientRect();
+    var linkRect = link.getBoundingClientRect();
+    var pad = 8;
+    if (linkRect.top < boxRect.top + pad) {
+      box.scrollTop -= boxRect.top + pad - linkRect.top;
+    } else if (linkRect.bottom > boxRect.bottom - pad) {
+      box.scrollTop += linkRect.bottom - (boxRect.bottom - pad);
+    }
+  }
+
   function observeHeadings(container) {
     var links = Array.prototype.slice.call(tocEl.querySelectorAll('a'));
     if (!('IntersectionObserver' in window)) return;
@@ -214,7 +227,9 @@
       entries.forEach(function (entry) {
         if (!entry.isIntersecting) return;
         links.forEach(function (a) {
-          a.classList.toggle('active', a.getAttribute('href') === '#' + entry.target.id);
+          var on = a.getAttribute('href') === '#' + entry.target.id;
+          a.classList.toggle('active', on);
+          if (on) keepTOCLinkVisible(a);
         });
       });
     }, { rootMargin: '-15% 0px -75% 0px' });
