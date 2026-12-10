@@ -112,7 +112,7 @@
     });
 
     document.addEventListener('keydown', function (e) {
-      if (e.key === 'Escape') closeMenu(true);
+      if (e.key === 'Escape' && navLinks.classList.contains('open')) closeMenu(true);
     });
 
     window.addEventListener('resize', function () {

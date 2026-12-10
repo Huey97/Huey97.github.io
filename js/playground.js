@@ -396,21 +396,48 @@
     ensureEngine(engine).then(function () {
       if (!state.busy && state.engine === engine) setStatus(l.ready);
     }).catch(function (err) {
-      setStatus(l.failed, true);
-      renderError(errText(err));
+      if (state.engine === engine) {
+        setStatus(l.failed, true);
+        renderError(errText(err));
+      }
     });
   }
 
   async function query(engine, sql) {
     if (engine === 'duckdb') {
       var table = await engines.duckdb.conn.query(sql);
-      var fields = table.schema.fields.map(function (f) { return f.name; });
-      if (!fields.length) return { executed: true };
+      var fields = table.schema.fields;
+      var names = fields.map(function (f) { return f.name; });
+      if (!names.length) return { executed: true };
       var rows = table.toArray().map(function (row) {
         var obj = row.toJSON();
-        return fields.map(function (k) { return obj[k]; });
+        return fields.map(function (field) {
+          var v = obj[field.name];
+          var type = field.type || {};
+          var typeId = type.typeId;
+          var num = typeof v === 'bigint' ? Number(v) : v;
+
+          if (typeId === 7 && v !== null && v !== undefined) {
+            var scale = typeof type.scale === 'number' ? type.scale : 0;
+            var raw = typeof num === 'number' ? num : Number(String(v));
+            return raw / Math.pow(10, scale);
+          }
+          if ((typeId === 8 || typeId === 10) && typeof num === 'number') {
+            return new Date(num);
+          }
+          if (typeId === 9 && typeof num === 'number') {
+            var factor = type.unit === 0 ? 1 : type.unit === 1 ? 1e3 : type.unit === 2 ? 1e6 : 1e9;
+            var seconds = num / factor;
+            var pad = function (n) { return (n < 10 ? '0' : '') + n; };
+            var hh = Math.floor(seconds / 3600);
+            var mm = Math.floor((seconds % 3600) / 60);
+            var ss = Math.floor(seconds % 60);
+            return pad(hh) + ':' + pad(mm) + ':' + pad(ss);
+          }
+          return v;
+        });
       });
-      return { columns: fields, rows: rows };
+      return { columns: names, rows: rows };
     }
     // PostgreSQL always uses the simple query protocol (PGlite exec),
     // so single statements, multi-statement scripts and DDL all work.

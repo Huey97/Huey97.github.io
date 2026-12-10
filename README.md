@@ -17,6 +17,7 @@
   <p>
     <a href="https://huey97.github.io">Live site</a> ·
     <a href="https://huey97.github.io/#playground">SQL playground</a> ·
+    <a href="https://huey97.github.io/articles/databricks-lakebase.html">Lakebase article</a> ·
     <a href="https://github.com/Huey97/spine-epub-reader">Spine EPUB Reader</a>
   </p>
 </div>
@@ -35,6 +36,7 @@ A bilingual, Notion-inspired personal site with a **real SQL playground**: Postg
 - **Bilingual by construction** — EN / 中文 toggle for every piece of copy, including dynamic playground status text.
 - **Light & dark themes** — warm paper light theme and a matching warm-dark theme, persisted in `localStorage`.
 - **Real community work** — a merged DuckDB patch and two credited PostgreSQL bug reports, linked to upstream.
+- **A writing space** — long-form notes on database architecture, starting with a deep dive into Databricks Lakebase.
 - **Resilient engine delivery** — engines load from the fastest reachable npm mirror (`npmmirror` / `unpkg` / `jsDelivr`), with vendored copies as an offline fallback.
 
 ## The playground
@@ -47,9 +49,17 @@ A bilingual, Notion-inspired personal site with a **real SQL playground**: Postg
 | DuckDB | [DuckDB-WASM](https://duckdb.org/docs/api/wasm/overview) 1.32.0 (WASM) | Official EH bundle running in a Web Worker |
 
 - Engines load from the fastest reachable npm mirror — `npmmirror` (China), `unpkg`, `jsDelivr` — with the copies under `vendor/` as an offline fallback.
-- The playground initializes lazily via `IntersectionObserver`, and `Run` also triggers initialization on demand.
+- The live editor sits in the hero and initializes when it enters the viewport; **Run**, the engine tabs and the sample chips also trigger initialization on demand.
 - Sample queries seed a small `query_log` table; results are capped at 200 rendered rows.
 - `Esc` leaves the editor, `Shift+Tab` moves focus out, `Tab` inserts two spaces.
+
+## Writing
+
+<p align="center"><a href="https://huey97.github.io/articles/databricks-lakebase.html"><img src="assets/article.png" alt="Databricks Lakebase article" width="880"></a></p>
+
+**[Databricks Lakebase：把 PostgreSQL 事务接入湖仓](https://huey97.github.io/articles/databricks-lakebase.html)** · 2026-12-10 · 中文
+
+A long-form note on how Databricks Lakebase connects PostgreSQL transactions to the lakehouse: Neon's storage-compute separation, LTAP's storage-level transcoding, and the read paths — Lakehouse//RT, Synced Tables and CDF — with their visibility, permission and cost trade-offs. Rendered from a Markdown source with a client-side TOC, reading progress and a hand-drawn architecture diagram.
 
 ## Featured tool — Spine EPUB Reader
 
@@ -77,13 +87,19 @@ HTML · CSS (custom properties, no framework) · vanilla JavaScript (ES2022) · 
 
 ```text
 .
-├── index.html              # All page content, bilingual via data-lang spans
+├── index.html              # Homepage, bilingual via data-lang spans
+├── articles/
+│   ├── databricks-lakebase.html   # Article page shell
+│   └── databricks-lakebase.md     # Article source (rendered by Marked)
 ├── css/style.css           # Design tokens, layout, light/dark themes
+├── css/article.css         # Long-form reading layout
 ├── js/main.js              # Theme & language toggles, nav, scroll reveal
 ├── js/playground.js        # SQL engines, samples, result rendering
+├── js/article.js           # Markdown rendering, TOC, progress, toggles
 ├── vendor/
 │   ├── pglite/             # PGlite 0.6.3 + pglite.wasm / pglite.data (Apache-2.0)
-│   └── duckdb/             # DuckDB-WASM 1.32.0 ESM bundle, EH wasm & worker (MIT)
+│   ├── duckdb/             # DuckDB-WASM 1.32.0 ESM bundle, EH wasm & worker (MIT)
+│   └── marked/             # Marked 18.4.1 UMD build (MIT)
 ├── assets/                 # README screenshots
 └── favicon.svg
 ```
@@ -115,6 +131,6 @@ Large WASM files (DuckDB is ~33 MB) are not reliable to serve from GitHub Pages,
 
 ## Credits
 
-PGlite © [Electric SQL](https://github.com/electric-sql/pglite) (Apache-2.0) · DuckDB-WASM © [DuckDB Foundation](https://github.com/duckdb/duckdb-wasm) (MIT) · [Apache Arrow](https://arrow.apache.org/) · Typefaces: [Inter](https://rsms.me/inter/) and [IBM Plex Mono](https://www.ibm.com/plex/).
+PGlite © [Electric SQL](https://github.com/electric-sql/pglite) (Apache-2.0) · DuckDB-WASM © [DuckDB Foundation](https://github.com/duckdb/duckdb-wasm) (MIT) · [Apache Arrow](https://arrow.apache.org/) · [Marked](https://marked.js.org/) (MIT) · Typefaces: [Inter](https://rsms.me/inter/) and [IBM Plex Mono](https://www.ibm.com/plex/).
 
 Site content and design © 2026 Song Hongyu. Code may be reused with attribution.
