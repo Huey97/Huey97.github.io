@@ -320,7 +320,7 @@ html[data-ui-lang="zh"] [data-lang="en"] { display: none !important; }
 }
 
 html[data-ui-lang="zh"] .hero h1 {
-  font-size: clamp(22px, calc((100vw - 36px) / 14.8), 66px);
+  font-size: clamp(22px, 6.65vw, 66px);
   line-height: 1.14;
   letter-spacing: -0.015em;
   max-width: none;
@@ -1096,7 +1096,7 @@ html[data-ui-lang="zh"] .project-top h3 { letter-spacing: -0.005em; }
 .sql-window .sql-editor { height: 210px; min-height: 130px; max-height: 260px; font-size: 12.5px; }
 .sql-window .sql-samples { margin-top: 8px; }
 .sql-window .sql-results-pane {
-  min-height: 150px;
+  min-height: 110px;
   max-height: 235px;
   padding: 10px 0 0;
 }
@@ -1315,7 +1315,7 @@ html[data-ui-lang="zh"] .project-top h3 { letter-spacing: -0.005em; }
   justify-content: center;
   gap: 8px;
   height: 100%;
-  min-height: 150px;
+  min-height: 96px;
   text-align: center;
   color: var(--faint);
   font-size: 13.5px;
@@ -1451,7 +1451,7 @@ html[data-ui-lang="zh"] .project-top h3 { letter-spacing: -0.005em; }
   .window-badge { font-size: 10px; padding: 2px 7px; margin-left: 6px; }
   .sql-window .window-main { padding: 10px 12px 12px; }
   .sql-window .sql-editor { height: 150px; }
-  .sql-window .sql-results-pane { min-height: 120px; max-height: 280px; }
+  .sql-window .sql-results-pane { min-height: 100px; max-height: 280px; }
   .sql-window .window-badge { display: none; }
   .demo-caption {
     gap: 6px;
