@@ -58,9 +58,11 @@
       </a>
 
       <nav class="nav-links" id="nav-links" aria-label="Main">
+        <a href="#playground"><span data-lang="en">Playground</span><span data-lang="zh">试验场</span></a>
         <a href="#about"><span data-lang="en">About</span><span data-lang="zh">关于</span></a>
         <a href="#focus"><span data-lang="en">Focus</span><span data-lang="zh">方向</span></a>
         <a href="#projects"><span data-lang="en">Projects</span><span data-lang="zh">项目</span></a>
+        <a href="#contributions"><span data-lang="en">Contributions</span><span data-lang="zh">贡献</span></a>
         <a href="#contact"><span data-lang="en">Contact</span><span data-lang="zh">联系</span></a>
       </nav>
 
@@ -102,14 +104,14 @@
   <main id="main" tabindex="-1">
     <section class="hero" id="top">
       <div class="container">
-        <button type="button" class="announce" data-open-playground>
-          <span class="announce-tag">New</span>
-          <span data-lang="en">A live SQL playground — PostgreSQL &amp; DuckDB, right in your browser</span>
-          <span data-lang="zh">全新 SQL 演示——PostgreSQL 与 DuckDB 直接在浏览器里运行</span>
+        <a class="announce" href="#playground">
+          <span class="announce-tag"><span data-lang="en">New</span><span data-lang="zh">新</span></span>
+          <span data-lang="en">PostgreSQL &amp; DuckDB — a live SQL playground on this page</span>
+          <span data-lang="zh">PostgreSQL 与 DuckDB，就在本页运行</span>
           <svg class="announce-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M5 12h14"/><path d="M13 6l6 6-6 6"/>
           </svg>
-        </button>
+        </a>
         <h1>
           <span data-lang="en">PostgreSQL &amp; DuckDB,<br>in depth.</span>
           <span data-lang="zh">深入 PostgreSQL 与 DuckDB。</span>
@@ -138,15 +140,15 @@
             <li>PostgreSQL</li>
             <li>DuckDB</li>
             <li>OLAP</li>
-            <li>Query Engines</li>
+            <li><span data-lang="en">Query Engines</span><span data-lang="zh">查询引擎</span></li>
             <li>C++</li>
           </ul>
         </div>
 
-        <div class="hero-visual reveal" id="hero-visual" role="button" tabindex="0" aria-haspopup="dialog" aria-label="Open the live SQL playground" data-open-playground>
-          <span class="engine-chip engine-chip-a" aria-hidden="true"><span class="engine-dot engine-dot-pg"></span>PGlite · Postgres in WASM</span>
+        <a class="hero-visual reveal" id="hero-visual" href="#playground" aria-label="Jump to the SQL playground">
+          <span class="engine-chip engine-chip-a" aria-hidden="true"><span class="engine-dot engine-dot-pg"></span>PGlite · PostgreSQL in WASM</span>
           <span class="engine-chip engine-chip-b" aria-hidden="true"><span class="engine-dot engine-dot-duck"></span>DuckDB-WASM</span>
-          <div class="window">
+          <div class="window" aria-hidden="true">
             <div class="window-bar">
               <span class="dot dot-r" aria-hidden="true"></span>
               <span class="dot dot-y" aria-hidden="true"></span>
@@ -166,7 +168,7 @@
                 <p class="side-item side-file">benchmarks.duckdb</p>
               </aside>
               <div class="window-main">
-                <pre class="code" tabindex="0" role="region" aria-label="SQL query example"><code><span class="c-k">SELECT</span>
+                <pre class="code"><code><span class="c-k">SELECT</span>
   date_trunc(<span class="c-s">'month'</span>, created_at) <span class="c-k">AS</span> month,
   count_if(engine = <span class="c-s">'duckdb'</span>) <span class="c-k">AS</span> duckdb_jobs,
   approx_quantile(latency_ms, <span class="c-n">0.95</span>) <span class="c-k">AS</span> p95
@@ -190,9 +192,95 @@
           </div>
           <span class="visual-cta">
             <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>
-            <span data-lang="en">Open the live SQL editor</span>
-            <span data-lang="zh">打开在线 SQL 编辑器</span>
+            <span data-lang="en">Jump to the live SQL editor</span>
+            <span data-lang="zh">前往在线 SQL 编辑器</span>
           </span>
+        </a>
+      </div>
+    </section>
+
+    <section class="section playground-section" id="playground">
+      <div class="container">
+        <h2 class="reveal">
+          <span data-lang="en">SQL playground.</span>
+          <span data-lang="zh">SQL 试验场。</span>
+        </h2>
+        <p class="section-intro reveal">
+          <span data-lang="en">A real PostgreSQL (PGlite) and DuckDB, compiled to WebAssembly and running on this page. Edit a query and hit Run — everything executes locally in your browser.</span>
+          <span data-lang="zh">真正的 PostgreSQL（PGlite）与 DuckDB，编译为 WebAssembly 直接在本页运行。改一句 SQL 点执行——全部在浏览器本地完成。</span>
+        </p>
+
+        <div class="sql-panel reveal">
+          <header class="sql-head">
+            <div class="sql-head-left">
+              <div class="sql-tabs" role="tablist" aria-label="SQL engine">
+                <button type="button" class="sql-tab" role="tab" id="sql-tab-duckdb" aria-controls="sql-panel-body" data-engine="duckdb" aria-selected="true">
+                  <span class="engine-dot engine-dot-duck" aria-hidden="true"></span>DuckDB
+                </button>
+                <button type="button" class="sql-tab" role="tab" id="sql-tab-pg" aria-controls="sql-panel-body" data-engine="pg" aria-selected="false">
+                  <span class="engine-dot engine-dot-pg" aria-hidden="true"></span>PostgreSQL
+                </button>
+              </div>
+            </div>
+            <div class="sql-head-right">
+              <span class="sql-status" id="sql-status" role="status" aria-live="polite"></span>
+            </div>
+          </header>
+
+          <div class="sql-main" id="sql-panel-body" role="tabpanel" aria-labelledby="sql-tab-duckdb">
+            <div class="sql-editor-pane">
+              <div class="sql-toolbar">
+                <span class="sql-file">query.sql</span>
+                <div class="sql-actions">
+                  <button type="button" class="btn btn-outline btn-sm" id="sql-reset">
+                    <span data-lang="en">Reset</span>
+                    <span data-lang="zh">重置</span>
+                  </button>
+                  <button type="button" class="btn btn-primary btn-sm" id="sql-run">
+                    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>
+                    <span data-lang="en">Run</span>
+                    <span data-lang="zh">执行</span>
+                    <kbd class="sql-kbd" id="sql-kbd">Ctrl ↵</kbd>
+                  </button>
+                </div>
+              </div>
+              <textarea id="sql-editor" class="sql-editor" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="SQL editor"></textarea>
+              <div class="sql-samples" id="sql-samples">
+                <span class="sql-samples-label">
+                  <span data-lang="en">Examples</span>
+                  <span data-lang="zh">示例</span>
+                </span>
+                <span class="sql-samples-hint">
+                  <span data-lang="en">click to load &amp; run</span>
+                  <span data-lang="zh">点击即填入并执行</span>
+                </span>
+              </div>
+            </div>
+            <div class="sql-results-pane" id="sql-results">
+              <div class="sql-empty">
+                <div class="sql-empty-text">
+                  <span data-lang="en">Run a query to see results.</span>
+                  <span data-lang="zh">运行查询后在这里查看结果。</span>
+                </div>
+                <p class="sql-empty-hint">
+                  <kbd>Ctrl/⌘ ↵</kbd>
+                  <span data-lang="en">to run</span>
+                  <span data-lang="zh">执行</span>
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <footer class="sql-foot">
+            <span>
+              <span data-lang="en">Powered by PGlite (PostgreSQL in WASM) and DuckDB-WASM — your queries never leave the browser.</span>
+              <span data-lang="zh">由 PGlite（WASM 版 PostgreSQL）与 DuckDB-WASM 驱动——查询不会离开你的浏览器。</span>
+            </span>
+            <span class="sql-local"><span class="live-dot" aria-hidden="true"></span>
+              <span data-lang="en">Runs locally</span>
+              <span data-lang="zh">本地运行</span>
+            </span>
+          </footer>
         </div>
       </div>
     </section>
@@ -201,7 +289,7 @@
       <div class="container">
         <h2 class="reveal">
           <span data-lang="en">Reading the source as often as the docs.</span>
-          <span data-lang="zh">和读文档一样，常读源码。</span>
+          <span data-lang="zh">读源码，和读文档一样多。</span>
         </h2>
         <div class="prose-grid reveal">
           <p>
@@ -209,8 +297,12 @@
             <span data-lang="zh">过去几年，我的注意力逐渐收窄到两个系统上：可扩展的关系型负载用 PostgreSQL，进程内分析用 DuckDB。为此我读查询规划器的源码，不亚于读文档——扩展、外部数据包装器（FDW）、执行模型，以及引擎在真实数据面前的表现。</span>
           </p>
           <p>
-            <span data-lang="en">I like the part of database work where performance meets design: why a plan was chosen, where the memory goes, and what a cleaner API would look like. Along the way I build small tools — including a VS Code extension for reading technical books — and keep notes here.</span>
-            <span data-lang="zh">我喜欢数据库工作里性能与设计交汇的部分：查询计划为什么这样选、内存去了哪里、更干净的 API 应该长什么样。工作之余我也做一些小工具，比如一个用来看技术书的 VS Code 扩展，并把一些笔记留在这里。</span>
+            <span data-lang="en">I like the part of database work where performance meets design: why a plan was chosen, where the memory goes, and what a cleaner API would look like. Along the way I build small tools — including a VS Code extension for reading technical books.</span>
+            <span data-lang="zh">我喜欢数据库工作里性能与设计交汇的部分：查询计划为什么这样选、内存去了哪里、更干净的 API 应该长什么样。工作之余我也做一些小工具，比如一个用来看技术书的 VS Code 扩展。</span>
+          </p>
+          <p>
+            <span data-lang="en">Every feature ultimately serves a business: some are pulled by demand — a workload that breaks, a query that must get faster — while others are pushed ahead of it, then introduced to customers who didn’t yet know they needed them. Seeing further and wider is part of the job.</span>
+            <span data-lang="zh">每一项功能最终都服务于业务：有些由需求牵引——某个负载撑不住了、某条查询必须更快；有些则走在需求前面，做好之后再介绍给当时还不知道自己需要它的客户。看得更远、更宽，本身就是这份工作的一部分。</span>
           </p>
         </div>
       </div>
@@ -307,22 +399,45 @@
         </p>
 
         <div class="project-grid">
-          <a class="project-card reveal" href="https://github.com/Huey97/spine-epub-reader" target="_blank" rel="noopener">
+          <article class="project-card project-card--feature reveal">
             <div class="project-top">
-              <h3>spine-epub-reader</h3>
-              <svg class="arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M7 17L17 7"/><path d="M8 7h9v9"/>
-              </svg>
+              <div class="project-heading">
+                <span class="project-badge">
+                  <span data-lang="en">Recommended · used daily</span>
+                  <span data-lang="zh">日常在用 · 推荐</span>
+                </span>
+                <h3>Spine EPUB Reader</h3>
+              </div>
+              <a class="project-open" href="https://github.com/Huey97/spine-epub-reader" target="_blank" rel="noopener" aria-label="Open Spine EPUB Reader on GitHub">
+                <svg class="arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M7 17L17 7"/><path d="M8 7h9v9"/>
+                </svg>
+              </a>
             </div>
             <p>
-              <span data-lang="en">A lightweight VS Code EPUB reader for technical books — smooth scrolling, full-book search, footnotes, and bookmarks.</span>
-              <span data-lang="zh">一个轻量的 VS Code EPUB 阅读器，为技术书设计：平滑滚动、全书搜索、脚注与书签。</span>
+              <span data-lang="en">Keep technical EPUBs right beside your code. I built Spine and read with it every day — smooth scrolling, whole-book search, footnote previews, bookmarks, and a reading position that survives restarts.</span>
+              <span data-lang="zh">把技术书直接放进 VS Code。Spine 是我自己开发、每天在用的插件：平滑滚动、全书搜索、脚注预览、书签，以及重启后仍能续读的阅读位置。</span>
             </p>
+            <ul class="feature-tags">
+              <li><span data-lang="en">Smooth scrolling</span><span data-lang="zh">平滑滚动</span></li>
+              <li><span data-lang="en">Full-book search</span><span data-lang="zh">全书搜索</span></li>
+              <li><span data-lang="en">Footnote previews</span><span data-lang="zh">脚注预览</span></li>
+              <li><span data-lang="en">Bookmarks &amp; resume</span><span data-lang="zh">书签与续读</span></li>
+            </ul>
+            <div class="project-actions">
+              <a class="btn btn-primary btn-sm" href="https://marketplace.visualstudio.com/items?itemName=spine-local.spine-epub-reader" target="_blank" rel="noopener">
+                <span data-lang="en">VS Code Marketplace</span>
+                <span data-lang="zh">VS Code 应用商店</span>
+                ↗
+              </a>
+              <a class="btn btn-outline btn-sm" href="https://open-vsx.org/extension/spine-local/spine-epub-reader" target="_blank" rel="noopener">Open VSX ↗</a>
+              <a class="project-textlink" href="https://github.com/Huey97/spine-epub-reader" target="_blank" rel="noopener">GitHub ↗</a>
+            </div>
             <div class="project-meta">
               <span class="lang-dot lang-dot-js" aria-hidden="true"></span>
-              <span>JavaScript · VS Code Extension</span>
+              <span>VS Code Extension · JavaScript · MIT</span>
             </div>
-          </a>
+          </article>
 
           <a class="project-card reveal" href="https://github.com/Huey97/duckdb" target="_blank" rel="noopener">
             <div class="project-top">
@@ -364,6 +479,114 @@
       </div>
     </section>
 
+    <section class="section" id="contributions">
+      <div class="container">
+        <h2 class="reveal">
+          <span data-lang="en">Community contributions.</span>
+          <span data-lang="zh">社区贡献。</span>
+        </h2>
+        <p class="section-intro reveal">
+          <span data-lang="en">Upstream work on the engines I use daily: one patch merged into DuckDB, two bug reports credited in PostgreSQL core commits.</span>
+          <span data-lang="zh">把日常使用的引擎回馈上游：一个补丁已合入 DuckDB，两个 bug 报告获 PostgreSQL 内核提交致谢。</span>
+        </p>
+
+        <div class="contrib-list reveal">
+          <article class="contrib-item">
+            <div class="contrib-side">
+              <span class="contrib-badge"><span class="engine-dot engine-dot-duck" aria-hidden="true"></span>DuckDB</span>
+              <span class="contrib-kind contrib-kind-merged">
+                <span data-lang="en">Merged patch</span>
+                <span data-lang="zh">已合并补丁</span>
+              </span>
+              <time datetime="2026-06-17">
+                <span data-lang="en">Jun 2026</span>
+                <span data-lang="zh">2026 年 6 月</span>
+              </time>
+            </div>
+            <div class="contrib-body">
+              <h3><a href="https://github.com/duckdb/duckdb/pull/23298" target="_blank" rel="noopener">Handle exceptions thrown while recovering from a failed commit</a></h3>
+              <p>
+                <span data-lang="en">Under memory pressure, undo-buffer blocks can be evicted to disk; reloading them via Pin() inside noexcept commit, WAL, and cleanup paths could throw OOM and end the process in std::terminate. The fix pre-pins all undo blocks before the critical section, so a failed commit returns an error instead of crashing.</span>
+                <span data-lang="zh">内存压力下，undo buffer 里的块可能被换出到磁盘；在 noexcept 的 commit、WAL、cleanup 路径里，Pin() 重新载入这些块时可能抛出 OOM，最终由 std::terminate 终止进程。补丁在进入临界区前预先 pin 住全部 undo 块，提交失败时返回错误，而不是让进程崩溃。</span>
+              </p>
+              <div class="contrib-meta">
+                <span>duckdb/duckdb #23298</span>
+                <span aria-hidden="true">·</span>
+                <span>+163 −9</span>
+                <span aria-hidden="true">·</span>
+                <a href="https://github.com/duckdb/duckdb/pull/23298" target="_blank" rel="noopener"><span data-lang="en">Pull request</span><span data-lang="zh">PR</span> ↗</a>
+                <a href="https://github.com/duckdb/duckdb/commit/7ada856c4f5fcbedef0580dbc2bdc7027f6b053e" target="_blank" rel="noopener"><span data-lang="en">Merge commit</span><span data-lang="zh">合并提交</span> ↗</a>
+              </div>
+            </div>
+          </article>
+
+          <article class="contrib-item">
+            <div class="contrib-side">
+              <span class="contrib-badge"><span class="engine-dot engine-dot-pg" aria-hidden="true"></span>PostgreSQL</span>
+              <span class="contrib-kind">
+                <span data-lang="en">Credited bug report</span>
+                <span data-lang="zh">Bug 报告获致谢</span>
+              </span>
+              <time datetime="2024-08-07">
+                <span data-lang="en">Aug 2024</span>
+                <span data-lang="zh">2024 年 8 月</span>
+              </time>
+            </div>
+            <div class="contrib-body">
+              <h3><a href="https://github.com/postgres/postgres/commit/8d148bb8b8529ed8edeee4332e8eb41bac0fc193" target="_blank" rel="noopener">Fix edge case in plpgsql’s make_callstmt_target()</a></h3>
+              <p>
+                <span data-lang="en">Reported bug #18574: after an erroneous CALL, dropping and recreating the procedure, then repeating the CALL, could fetch an old procedure OID from a stale plancache entry and fail with “cache lookup failed for function NNN”. Fixed by Tom Lane.</span>
+                <span data-lang="zh">报告 bug #18574：一次 CALL 报错后，删除并重建该过程、再重复这次 CALL，会从过期的计划缓存中取到旧的过程 OID，并报出“cache lookup failed for function NNN”。由 Tom Lane 修复。</span>
+              </p>
+              <div class="contrib-meta">
+                <span>postgres/postgres · 8d148bb</span>
+                <span aria-hidden="true">·</span>
+                <span>
+                  <span data-lang="en">Per bug #18574: Song Hongyu</span>
+                  <span data-lang="zh">来源 bug #18574：Song Hongyu</span>
+                </span>
+                <span aria-hidden="true">·</span>
+                <a href="https://github.com/postgres/postgres/commit/8d148bb8b8529ed8edeee4332e8eb41bac0fc193" target="_blank" rel="noopener"><span data-lang="en">Commit</span><span data-lang="zh">提交</span> ↗</a>
+                <a href="https://postgr.es/m/18574-2ce7ba3249221389@postgresql.org" target="_blank" rel="noopener"><span data-lang="en">Bug thread</span><span data-lang="zh">讨论邮件</span> ↗</a>
+              </div>
+            </div>
+          </article>
+
+          <article class="contrib-item">
+            <div class="contrib-side">
+              <span class="contrib-badge"><span class="engine-dot engine-dot-pg" aria-hidden="true"></span>PostgreSQL</span>
+              <span class="contrib-kind">
+                <span data-lang="en">Credited bug report</span>
+                <span data-lang="zh">Bug 报告获致谢</span>
+              </span>
+              <time datetime="2023-04-28">
+                <span data-lang="en">Apr 2023</span>
+                <span data-lang="zh">2023 年 4 月</span>
+              </time>
+            </div>
+            <div class="contrib-body">
+              <h3><a href="https://github.com/postgres/postgres/commit/4dadd660f0719206ce3914d4ad9b6aad69d6db6e" target="_blank" rel="noopener">Fix crashes with CREATE SCHEMA AUTHORIZATION and schema elements</a></h3>
+              <p>
+                <span data-lang="en">Reported crashes when CREATE SCHEMA AUTHORIZATION is combined with appended schema elements and role-derived schema names (bug #17909). Fixed by Michael Paquier.</span>
+                <span data-lang="zh">报告了 CREATE SCHEMA AUTHORIZATION 与内联 schema 元素、基于角色的 schema 名称组合时的崩溃（bug #17909）。由 Michael Paquier 修复。</span>
+              </p>
+              <div class="contrib-meta">
+                <span>postgres/postgres · 4dadd66</span>
+                <span aria-hidden="true">·</span>
+                <span>
+                  <span data-lang="en">Reported-by: Song Hongyu</span>
+                  <span data-lang="zh">报告人：Song Hongyu</span>
+                </span>
+                <span aria-hidden="true">·</span>
+                <a href="https://github.com/postgres/postgres/commit/4dadd660f0719206ce3914d4ad9b6aad69d6db6e" target="_blank" rel="noopener"><span data-lang="en">Commit</span><span data-lang="zh">提交</span> ↗</a>
+                <a href="https://postgr.es/m/17909-f65c12dfc5f0451d@postgresql.org" target="_blank" rel="noopener"><span data-lang="en">Discussion</span><span data-lang="zh">讨论邮件</span> ↗</a>
+              </div>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
     <section class="section cta" id="contact">
       <div class="container cta-inner reveal">
         <h2>
@@ -372,7 +595,7 @@
         </h2>
         <p>
           <span data-lang="en">Questions, ideas, or just want to compare query plans — email is the best way to reach me.</span>
-          <span data-lang="zh">有问题、有想法，或者想比较一下查询计划——邮件是最快找到我的方式。</span>
+          <span data-lang="zh">有问题、有想法，或者想比较一下查询计划——邮件是联系我最好的方式。</span>
         </p>
         <div class="cta-actions">
           <a class="btn btn-primary" href="mailto:songhongyu.shy@alibaba-inc.com">
@@ -394,113 +617,40 @@
 
   <footer class="site-footer">
     <div class="container">
-      <div class="footer-grid">
-        <div class="footer-brand">
-          <a class="brand" href="#top" aria-label="Song Hongyu — home">
-            <span class="brand-mark" aria-hidden="true">H</span>
-            <span class="brand-name">Huey97</span>
-          </a>
-          <p>
-            <span data-lang="en">Song Hongyu — database engineer working with PostgreSQL &amp; DuckDB.</span>
-            <span data-lang="zh">Song Hongyu——与 PostgreSQL、DuckDB 打交道的数据库工程师。</span>
-          </p>
-        </div>
-
-        <nav class="footer-col" aria-label="Site">
-          <p class="footer-head"><span data-lang="en">Site</span><span data-lang="zh">本站</span></p>
+      <div class="footer-main">
+        <a class="brand" href="#top" aria-label="Song Hongyu — home">
+          <span class="brand-mark" aria-hidden="true">H</span>
+          <span class="brand-name">Huey97</span>
+        </a>
+        <p class="footer-tagline">
+          <span data-lang="en">Song Hongyu — database engineer · PostgreSQL &amp; DuckDB</span>
+          <span data-lang="zh">Song Hongyu · 数据库工程师 · PostgreSQL &amp; DuckDB</span>
+        </p>
+        <nav class="footer-links" aria-label="Footer">
+          <a href="#playground"><span data-lang="en">Playground</span><span data-lang="zh">试验场</span></a>
           <a href="#about"><span data-lang="en">About</span><span data-lang="zh">关于</span></a>
-          <a href="#focus"><span data-lang="en">Focus</span><span data-lang="zh">方向</span></a>
           <a href="#projects"><span data-lang="en">Projects</span><span data-lang="zh">项目</span></a>
+          <a href="#contributions"><span data-lang="en">Contributions</span><span data-lang="zh">贡献</span></a>
           <a href="#contact"><span data-lang="en">Contact</span><span data-lang="zh">联系</span></a>
-        </nav>
-
-        <nav class="footer-col" aria-label="Elsewhere">
-          <p class="footer-head"><span data-lang="en">Elsewhere</span><span data-lang="zh">其他</span></p>
           <a href="https://github.com/Huey97" target="_blank" rel="noopener">GitHub</a>
           <a href="mailto:songhongyu.shy@alibaba-inc.com">Email</a>
-          <a href="https://github.com/Huey97/Huey97.github.io" target="_blank" rel="noopener">
-            <span data-lang="en">Source</span>
-            <span data-lang="zh">本站源码</span>
-          </a>
         </nav>
       </div>
 
       <div class="footer-bottom">
         <span>© 2026 Song Hongyu</span>
         <span>
-          <span data-lang="en">Built with GitHub Pages · huey97.github.io</span>
-          <span data-lang="zh">由 GitHub Pages 构建 · huey97.github.io</span>
+          <span data-lang="en">Built with GitHub Pages</span>
+          <span data-lang="zh">由 GitHub Pages 构建</span>
+          <span class="footer-sep" aria-hidden="true">·</span>
+          <a href="https://github.com/Huey97/Huey97.github.io" target="_blank" rel="noopener">
+            <span data-lang="en">Source</span>
+            <span data-lang="zh">源码</span>
+          </a>
         </span>
       </div>
     </div>
   </footer>
-
-  <div class="sql-overlay" id="sql-overlay" hidden>
-    <div class="sql-dialog" role="dialog" aria-modal="true" aria-labelledby="sql-title">
-      <header class="sql-head">
-        <div class="sql-head-left">
-          <h2 class="sql-title" id="sql-title">SQL Playground</h2>
-          <div class="sql-tabs" role="tablist" aria-label="SQL engine">
-            <button type="button" class="sql-tab" role="tab" data-engine="duckdb" aria-selected="true">
-              <span class="engine-dot engine-dot-duck" aria-hidden="true"></span>DuckDB
-            </button>
-            <button type="button" class="sql-tab" role="tab" data-engine="pg" aria-selected="false">
-              <span class="engine-dot engine-dot-pg" aria-hidden="true"></span>PostgreSQL
-            </button>
-          </div>
-        </div>
-        <div class="sql-head-right">
-          <span class="sql-status" id="sql-status" role="status" aria-live="polite"></span>
-          <button type="button" class="sql-close" id="sql-close" aria-label="Close playground">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
-              <path d="M6 6l12 12M18 6L6 18"/>
-            </svg>
-          </button>
-        </div>
-      </header>
-
-      <div class="sql-main">
-        <div class="sql-editor-pane">
-          <div class="sql-toolbar">
-            <span class="sql-file">query.sql</span>
-            <div class="sql-actions">
-              <button type="button" class="btn btn-outline btn-sm" id="sql-reset">
-                <span data-lang="en">Reset</span>
-                <span data-lang="zh">重置</span>
-              </button>
-              <button type="button" class="btn btn-primary btn-sm" id="sql-run">
-                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>
-                <span data-lang="en">Run</span>
-                <span data-lang="zh">执行</span>
-                <kbd class="sql-kbd" id="sql-kbd">Ctrl ↵</kbd>
-              </button>
-            </div>
-          </div>
-          <textarea id="sql-editor" class="sql-editor" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="SQL editor"></textarea>
-          <div class="sql-samples" id="sql-samples">
-            <span class="sql-samples-label">
-              <span data-lang="en">Try</span>
-              <span data-lang="zh">试试</span>
-            </span>
-          </div>
-        </div>
-        <div class="sql-results-pane" id="sql-results">
-          <div class="sql-empty">
-            <span data-lang="en">Run a query to see results.</span>
-            <span data-lang="zh">运行查询后在这里查看结果。</span>
-          </div>
-        </div>
-      </div>
-
-      <footer class="sql-foot">
-        <span>
-          <span data-lang="en">Powered by PGlite (PostgreSQL in WASM) and DuckDB-WASM — everything runs locally in your browser.</span>
-          <span data-lang="zh">由 PGlite（WASM 版 PostgreSQL）与 DuckDB-WASM 驱动——所有查询都在本地浏览器内执行。</span>
-        </span>
-        <span class="sql-foot-hint">Esc</span>
-      </footer>
-    </div>
-  </div>
 
   <script src="js/main.js" defer></script>
   <script src="js/playground.js" defer></script>

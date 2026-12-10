@@ -1,18 +1,19 @@
 (function () {
   var root = document.documentElement;
-  var overlay = document.getElementById('sql-overlay');
-  if (!overlay) return;
-
-  var dialog = overlay.querySelector('.sql-dialog');
+  var section = document.getElementById('playground');
   var editor = document.getElementById('sql-editor');
+  if (!section || !editor) return;
+
   var results = document.getElementById('sql-results');
   var statusEl = document.getElementById('sql-status');
   var runBtn = document.getElementById('sql-run');
   var resetBtn = document.getElementById('sql-reset');
   var samplesEl = document.getElementById('sql-samples');
-  var closeBtn = document.getElementById('sql-close');
   var kbdHint = document.getElementById('sql-kbd');
+  var panel = document.querySelector('.sql-panel');
+  var panelBody = document.getElementById('sql-panel-body');
   var tabs = Array.prototype.slice.call(document.querySelectorAll('.sql-tab'));
+  var isMac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent || '');
 
   var DUCKDB_URL = new URL('vendor/duckdb/duckdb-browser.mjs', document.baseURI).href;
   var DUCKDB_BASE = new URL('vendor/duckdb/', document.baseURI).href;
@@ -50,8 +51,6 @@
 
   var drafts = { duckdb: null, pg: null };
   var state = { engine: 'duckdb', busy: false };
-  var isOpen = false;
-  var lastTrigger = null;
 
   function L() {
     var zh = root.dataset.uiLang === 'zh';
@@ -64,9 +63,11 @@
       rowsFmt: function (n, ms) { return n + ' 行 · ' + ms.toFixed(0) + ' 毫秒'; },
       truncated: '仅显示前 200 行',
       emptyHint: '运行查询后在这里查看结果。',
+      runHint: '执行',
+      executed: '语句已执行。',
       errorTitle: '查询失败',
-      sampleMonthly: '按月 p95',
-      sampleMix: '引擎分布',
+      sampleMonthly: '月度 p95 延迟',
+      sampleMix: '各引擎作业数',
       sampleRecent: '最近记录',
       sampleRemote: '远程 CSV ↗'
     } : {
@@ -78,9 +79,11 @@
       rowsFmt: function (n, ms) { return n + ' rows · ' + ms.toFixed(0) + ' ms'; },
       truncated: 'Showing first 200 rows',
       emptyHint: 'Run a query to see results.',
+      runHint: 'to run',
+      executed: 'Statement executed.',
       errorTitle: 'Query failed',
-      sampleMonthly: 'Monthly p95',
-      sampleMix: 'Engine mix',
+      sampleMonthly: 'Monthly p95 latency',
+      sampleMix: 'Jobs by engine',
       sampleRecent: 'Recent rows',
       sampleRemote: 'Remote CSV ↗'
     };
@@ -99,6 +102,8 @@
     state.busy = busy;
     runBtn.disabled = busy;
     resetBtn.disabled = busy;
+    if (panel) panel.classList.toggle('is-busy', busy);
+    tabs.forEach(function (t) { t.setAttribute('aria-disabled', String(busy)); });
   }
 
   function showLoading(text) {
@@ -116,11 +121,33 @@
   }
 
   function renderEmpty() {
+    var l = L();
     results.textContent = '';
     var empty = document.createElement('div');
     empty.className = 'sql-empty';
-    empty.textContent = L().emptyHint;
+    var text = document.createElement('div');
+    text.className = 'sql-empty-text';
+    text.textContent = l.emptyHint;
+    var hint = document.createElement('p');
+    hint.className = 'sql-empty-hint';
+    var kb = document.createElement('kbd');
+    kb.textContent = isMac ? '⌘ ↵' : 'Ctrl ↵';
+    hint.appendChild(kb);
+    hint.appendChild(document.createTextNode(' ' + l.runHint));
+    empty.appendChild(text);
+    empty.appendChild(hint);
     results.appendChild(empty);
+  }
+
+  function renderExecuted() {
+    results.textContent = '';
+    var box = document.createElement('div');
+    box.className = 'sql-empty';
+    var text = document.createElement('div');
+    text.className = 'sql-empty-text';
+    text.textContent = L().executed;
+    box.appendChild(text);
+    results.appendChild(box);
   }
 
   function renderError(message) {
@@ -136,8 +163,10 @@
     if (v === null || v === undefined) return null;
     if (typeof v === 'bigint') return v.toString();
     if (v instanceof Date) {
-      var iso = v.toISOString();
-      return iso.slice(11, 19) === '00:00:00' ? iso.slice(0, 10) : iso.replace('T', ' ').slice(0, 19) + ' UTC';
+      var pad = function (n) { return (n < 10 ? '0' : '') + n; };
+      var date = v.getFullYear() + '-' + pad(v.getMonth() + 1) + '-' + pad(v.getDate());
+      if (v.getHours() === 0 && v.getMinutes() === 0 && v.getSeconds() === 0) return date;
+      return date + ' ' + pad(v.getHours()) + ':' + pad(v.getMinutes()) + ':' + pad(v.getSeconds());
     }
     if (typeof v === 'object') {
       try {
@@ -258,17 +287,40 @@
     return st.promise;
   }
 
+  function prepareEngine(engine) {
+    var l = L();
+    var st = engines[engine];
+    if (st.ready) {
+      if (!state.busy) setStatus(l.ready);
+      return;
+    }
+    if (!state.busy) setStatus(l.loading);
+    ensureEngine(engine).then(function () {
+      if (!state.busy && state.engine === engine) setStatus(l.ready);
+    }).catch(function (err) {
+      setStatus(l.failed, true);
+      renderError(errText(err));
+    });
+  }
+
   async function query(engine, sql) {
     if (engine === 'duckdb') {
       var table = await engines.duckdb.conn.query(sql);
       var fields = table.schema.fields.map(function (f) { return f.name; });
+      if (!fields.length) return { executed: true };
       var rows = table.toArray().map(function (row) {
         var obj = row.toJSON();
         return fields.map(function (k) { return obj[k]; });
       });
       return { columns: fields, rows: rows };
     }
-    var res = await engines.pg.db.query(sql);
+    // PostgreSQL always uses the simple query protocol (PGlite exec),
+    // so single statements, multi-statement scripts and DDL all work.
+    var resList = await engines.pg.db.exec(sql);
+    var res = Array.isArray(resList) ? resList[resList.length - 1] : resList;
+    if (!res || !res.fields || !res.fields.length) {
+      return { executed: true };
+    }
     var cols = res.fields.map(function (f) { return f.name; });
     var list = res.rows.map(function (r) {
       return Array.isArray(r) ? r : cols.map(function (k) { return r[k]; });
@@ -292,8 +344,11 @@
       var t0 = performance.now();
       var out = await query(engine, sql);
       var ms = performance.now() - t0;
-      renderTable(out.columns, out.rows, ms);
-      setStatus(l.ready);
+      if (state.engine === engine) {
+        if (out.executed) renderExecuted();
+        else renderTable(out.columns, out.rows, ms);
+        setStatus(l.ready);
+      }
     } catch (err) {
       setStatus(l.failed, true);
       renderError(errText(err));
@@ -375,6 +430,7 @@
   }
 
   samplesEl.addEventListener('click', function (e) {
+    if (state.busy) return;
     var chip = e.target.closest('.sample-chip');
     if (!chip) return;
     if (chip.dataset.remote) {
@@ -394,10 +450,11 @@
       t.setAttribute('aria-selected', String(sel));
       t.tabIndex = sel ? 0 : -1;
     });
+    if (panelBody) panelBody.setAttribute('aria-labelledby', 'sql-tab-' + engine);
   }
 
   function activateTab(engine) {
-    if (state.engine === engine) return;
+    if (state.busy || state.engine === engine) return;
     drafts[state.engine] = editor.value;
     state.engine = engine;
     selectTabUI(engine);
@@ -405,21 +462,7 @@
     renderEmpty();
     setStatus('');
     setEditorSQL(drafts[engine] || SQL[engine].monthly);
-    var st = engines[engine];
-    if (st.ready) {
-      setStatus(L().ready);
-    } else {
-      setStatus(L().loading);
-      ensureEngine(engine).then(function () {
-        if (isOpen && state.engine === engine) setStatus(L().ready);
-      }).catch(function (err) {
-        if (isOpen && state.engine === engine) {
-          setStatus(L().failed, true);
-          renderError(errText(err));
-        }
-      });
-    }
-    editor.focus();
+    prepareEngine(engine);
   }
 
   tabs.forEach(function (tab) {
@@ -442,87 +485,6 @@
     try { editor.setSelectionRange(0, 0); } catch (e) {}
   }
 
-  function openModal(trigger) {
-    if (isOpen) return;
-    isOpen = true;
-    lastTrigger = trigger || document.activeElement;
-    overlay.hidden = false;
-    document.body.classList.add('sql-open');
-    renderSamples();
-    if (!editor.value) {
-      var initial = drafts[state.engine] || SQL[state.engine].monthly;
-      drafts[state.engine] = initial;
-      setEditorSQL(initial);
-    }
-    var st = engines[state.engine];
-    if (st.ready) {
-      setStatus(L().ready);
-    } else {
-      setStatus(L().loading);
-      ensureEngine(state.engine).then(function () {
-        if (isOpen) setStatus(L().ready);
-      }).catch(function (err) {
-        setStatus(L().failed, true);
-        renderError(errText(err));
-      });
-    }
-    window.requestAnimationFrame(function () { editor.focus(); });
-  }
-
-  function closeModal() {
-    if (!isOpen) return;
-    isOpen = false;
-    overlay.hidden = true;
-    document.body.classList.remove('sql-open');
-    setStatus('');
-    if (lastTrigger && typeof lastTrigger.focus === 'function') lastTrigger.focus();
-  }
-
-  document.querySelectorAll('[data-open-playground]').forEach(function (el) {
-    el.addEventListener('click', function (e) {
-      e.preventDefault();
-      openModal(el);
-    });
-    if (el.getAttribute('role') === 'button') {
-      el.addEventListener('keydown', function (e) {
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault();
-          openModal(el);
-        }
-      });
-    }
-  });
-
-  closeBtn.addEventListener('click', closeModal);
-
-  overlay.addEventListener('click', function (e) {
-    if (e.target === overlay) closeModal();
-  });
-
-  document.addEventListener('keydown', function (e) {
-    if (!isOpen) return;
-    if (e.key === 'Escape') {
-      e.preventDefault();
-      closeModal();
-      return;
-    }
-    if (e.key === 'Tab') {
-      var focusables = Array.prototype.slice.call(dialog.querySelectorAll(
-        'button:not([disabled]), textarea, a[href], [tabindex]:not([tabindex="-1"])'
-      )).filter(function (el) { return el.offsetParent !== null; });
-      if (!focusables.length) return;
-      var first = focusables[0];
-      var last = focusables[focusables.length - 1];
-      if (e.shiftKey && document.activeElement === first) {
-        e.preventDefault();
-        last.focus();
-      } else if (!e.shiftKey && document.activeElement === last) {
-        e.preventDefault();
-        first.focus();
-      }
-    }
-  });
-
   runBtn.addEventListener('click', function () { runSQL(editor.value); });
 
   resetBtn.addEventListener('click', function () {
@@ -530,7 +492,6 @@
     drafts[state.engine] = editor.value;
     renderEmpty();
     setStatus(engines[state.engine].ready ? L().ready : '');
-    editor.focus();
   });
 
   editor.addEventListener('keydown', function (e) {
@@ -539,7 +500,11 @@
       runSQL(editor.value);
       return;
     }
-    if (e.key === 'Tab') {
+    if (e.key === 'Escape') {
+      editor.blur();
+      return;
+    }
+    if (e.key === 'Tab' && !e.shiftKey) {
       e.preventDefault();
       var start = editor.selectionStart;
       var end = editor.selectionEnd;
@@ -548,8 +513,31 @@
     }
   });
 
-  var isMac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent || '');
   if (kbdHint) kbdHint.textContent = isMac ? '⌘ ↵' : 'Ctrl ↵';
 
   selectTabUI(state.engine);
+  renderSamples();
+  drafts[state.engine] = SQL[state.engine].monthly;
+  setEditorSQL(drafts[state.engine]);
+
+  if ('IntersectionObserver' in window) {
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (entry.isIntersecting) {
+          io.disconnect();
+          prepareEngine(state.engine);
+        }
+      });
+    }, { rootMargin: '0px' });
+    io.observe(section);
+  }
+
+  document.addEventListener('uilangchange', function () {
+    renderSamples();
+    if (results.querySelector('.sql-empty')) renderEmpty();
+    if (kbdHint) kbdHint.textContent = isMac ? '⌘ ↵' : 'Ctrl ↵';
+    if (!state.busy && !statusEl.classList.contains('is-error')) {
+      setStatus(engines[state.engine].ready ? L().ready : '');
+    }
+  });
 })();

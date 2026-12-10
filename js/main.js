@@ -69,6 +69,7 @@
     document.title = labels[l].title;
     updateThemeLabel();
     updateMenuLabel(navLinks && navLinks.classList.contains('open'));
+    document.dispatchEvent(new CustomEvent('uilangchange', { detail: { lang: l } }));
   }
 
   if (themeBtn) {

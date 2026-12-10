@@ -1,0 +1,119 @@
+<div align="center">
+  <img src="assets/preview.png" alt="huey97.github.io — PostgreSQL & DuckDB, in depth" width="880" />
+
+  <h1>huey97.github.io</h1>
+
+  <p><strong>PostgreSQL &amp; DuckDB, in depth.</strong><br/>
+  Personal site of Song Hongyu (Huey97) — database engineer.</p>
+
+  <p>
+    <a href="https://huey97.github.io"><img alt="Live site" src="https://img.shields.io/badge/live-huey97.github.io-0B76E0?style=flat-square&logo=githubpages&logoColor=white"></a>
+    <a href="https://github.com/electric-sql/pglite"><img alt="PGlite" src="https://img.shields.io/badge/PostgreSQL-PGlite-336791?style=flat-square&logo=postgresql&logoColor=white"></a>
+    <a href="https://duckdb.org/docs/api/wasm/overview"><img alt="DuckDB-WASM" src="https://img.shields.io/badge/DuckDB-WASM-F0A91C?style=flat-square"></a>
+    <img alt="No build step" src="https://img.shields.io/badge/build-none-2EB67D?style=flat-square">
+    <a href="https://marketplace.visualstudio.com/items?itemName=spine-local.spine-epub-reader"><img alt="Spine EPUB Reader" src="https://img.shields.io/badge/VS%20Code-Spine%20EPUB%20Reader-E5533D?style=flat-square&logo=visualstudiocode&logoColor=white"></a>
+  </p>
+
+  <p>
+    <a href="https://huey97.github.io">Live site</a> ·
+    <a href="https://huey97.github.io/#playground">SQL playground</a> ·
+    <a href="https://github.com/Huey97/spine-epub-reader">Spine EPUB Reader</a>
+  </p>
+</div>
+
+---
+
+A bilingual, Notion-inspired personal site with a **real SQL playground**: PostgreSQL (via PGlite) and DuckDB (via DuckDB-WASM) compiled to WebAssembly, executing SQL entirely in the browser. No backend, no build step — just static files on GitHub Pages.
+
+**中文简介**：一个中英双语的 Notion 风格个人站点，内置真实可执行的 SQL 试验场——PostgreSQL（PGlite）与 DuckDB（DuckDB-WASM）以 WebAssembly 直接在浏览器内运行。无后端、无构建步骤，纯静态部署在 GitHub Pages。
+
+## Highlights
+
+- **Inline SQL playground** — switch between PostgreSQL and DuckDB without leaving the page. Edit SQL and press **Run** (or `Ctrl/⌘ + Enter`). PostgreSQL runs on the **simple query protocol**, so multi-statement scripts and DDL work; SELECT results render as tables with right-aligned numerics.
+- **Remote data, real queries** — the *Remote CSV* example fetches the Iris dataset from public mirrors and registers it inside DuckDB.
+- **Private by default** — both engines are self-hosted WebAssembly assets. Queries never leave the browser.
+- **Bilingual by construction** — EN / 中文 toggle for every piece of copy, including dynamic playground status text.
+- **Light & dark themes** — warm paper light theme and a matching warm-dark theme, persisted in `localStorage`.
+- **Real community work** — a merged DuckDB patch and two credited PostgreSQL bug reports, linked to upstream.
+- **Fast by default** — no frameworks, no bundler; engines load lazily only when the playground is about to be used.
+
+## The playground
+
+<p align="center"><img src="assets/playground.png" alt="SQL playground running a DuckDB query" width="880" /></p>
+
+| Engine | Runtime | Notes |
+| --- | --- | --- |
+| PostgreSQL | [PGlite](https://github.com/electric-sql/pglite) 0.6.3 (WASM) | Uses the **simple query protocol** (`db.exec`), so `SELECT`, DDL and multi-statement scripts all work |
+| DuckDB | [DuckDB-WASM](https://duckdb.org/docs/api/wasm/overview) 1.32.0 (WASM) | Official EH bundle running in a Web Worker |
+
+- Both engines are **vendored** under `vendor/` with their upstream licenses — no CDN dependency at runtime.
+- The playground initializes lazily via `IntersectionObserver`, and `Run` also triggers initialization on demand.
+- Sample queries seed a small `query_log` table; results are capped at 200 rendered rows.
+- `Esc` leaves the editor, `Shift+Tab` moves focus out, `Tab` inserts two spaces.
+
+## Featured tool — Spine EPUB Reader
+
+<p align="left">
+  <a href="https://marketplace.visualstudio.com/items?itemName=spine-local.spine-epub-reader"><img alt="VS Code Marketplace" src="https://img.shields.io/badge/install-VS%20Code%20Marketplace-0B76E0?style=flat-square&logo=visualstudiocode&logoColor=white"></a>
+  <a href="https://open-vsx.org/extension/spine-local/spine-epub-reader"><img alt="Open VSX" src="https://img.shields.io/badge/install-Open%20VSX-C34C9A?style=flat-square"></a>
+  <a href="https://github.com/Huey97/spine-epub-reader"><img alt="GitHub" src="https://img.shields.io/badge/source-GitHub-191918?style=flat-square&logo=github&logoColor=white"></a>
+</p>
+
+**[Spine EPUB Reader](https://github.com/Huey97/spine-epub-reader)** keeps technical EPUBs right beside your code in VS Code: smooth scrolling, whole-book search, footnote previews, bookmarks, and a reading position that survives restarts. A daily driver, built and maintained by me.
+
+## Community contributions
+
+| Project | Contribution | Status | Links |
+| --- | --- | --- | --- |
+| DuckDB | *Handle exceptions thrown while recovering from a failed commit* — pre-pins undo blocks so noexcept commit/WAL/cleanup paths cannot die on OOM (`+163/−9`) | **Merged** · Jun 2026 | [PR #23298](https://github.com/duckdb/duckdb/pull/23298) · [merge commit](https://github.com/duckdb/duckdb/commit/7ada856c4f5fcbedef0580dbc2bdc7027f6b053e) |
+| PostgreSQL | Bug #18574 — stale plancache entry in `make_callstmt_target()` | **Credited** · Aug 2024 | [commit 8d148bb](https://github.com/postgres/postgres/commit/8d148bb8b8529ed8edeee4332e8eb41bac0fc193) · [thread](https://postgr.es/m/18574-2ce7ba3249221389@postgresql.org) |
+| PostgreSQL | Bug #17909 — crashes with `CREATE SCHEMA AUTHORIZATION` and schema elements | **Credited** · Apr 2023 | [commit 4dadd66](https://github.com/postgres/postgres/commit/4dadd660f0719206ce3914d4ad9b6aad69d6db6e) · [thread](https://postgr.es/m/17909-f65c12dfc5f0451d@postgresql.org) |
+
+## Stack
+
+HTML · CSS (custom properties, no framework) · vanilla JavaScript (ES2022) · PGlite · DuckDB-WASM · Inter & IBM Plex Mono · GitHub Pages
+
+## Project structure
+
+```text
+.
+├── index.html              # All page content, bilingual via data-lang spans
+├── css/style.css           # Design tokens, layout, light/dark themes
+├── js/main.js              # Theme & language toggles, nav, scroll reveal
+├── js/playground.js        # SQL engines, samples, result rendering
+├── vendor/
+│   ├── pglite/             # PGlite 0.6.3 + pglite.wasm / pglite.data (Apache-2.0)
+│   └── duckdb/             # DuckDB-WASM 1.32.0 ESM bundle, EH wasm & worker (MIT)
+├── assets/                 # README screenshots
+└── favicon.svg
+```
+
+## Local development
+
+Any static server works — no install, no build:
+
+```bash
+python3 -m http.server 8017
+# → http://localhost:8017
+```
+
+MIME types for `.wasm` / `.mjs` must be served correctly; GitHub Pages and Python 3.11+ handle this out of the box.
+
+## Deployment
+
+The site deploys itself: push to `main` and GitHub Pages publishes at **https://huey97.github.io**. Pages source is the repository root of `main` (Settings → Pages → Deploy from a branch).
+
+## Engine assets
+
+The playground deliberately **self-hosts** its engines so it keeps working without relying on third-party CDNs:
+
+- `vendor/pglite/` — PGlite 0.6.3, includes `pglite.wasm`, `pglite.data` and the upstream license (Apache-2.0).
+- `vendor/duckdb/` — DuckDB-WASM 1.32.0: bundled ESM module, `duckdb-eh.wasm`, and the EH web worker (MIT).
+- To upgrade, re-copy the corresponding files from the npm packages (`@electric-sql/pglite`, `@duckdb/duckdb-wasm`) and keep the license files.
+- The *Remote CSV* sample needs network access to at least one of the configured CSV mirrors; everything else runs fully offline once the assets are cached.
+
+## Credits
+
+PGlite © [Electric SQL](https://github.com/electric-sql/pglite) (Apache-2.0) · DuckDB-WASM © [DuckDB Foundation](https://github.com/duckdb/duckdb-wasm) (MIT) · [Apache Arrow](https://arrow.apache.org/) · Typefaces: [Inter](https://rsms.me/inter/) and [IBM Plex Mono](https://www.ibm.com/plex/).
+
+Site content and design © 2026 Song Hongyu. Code may be reused with attribution.
