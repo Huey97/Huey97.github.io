@@ -315,6 +315,16 @@
       markOverflow();
       window.addEventListener('resize', markOverflow);
       setupProgress();
+      if (location.hash) {
+        try {
+          var target = document.querySelector(location.hash);
+          if (target) {
+            window.requestAnimationFrame(function () {
+              target.scrollIntoView({ block: 'start', behavior: 'instant' });
+            });
+          }
+        } catch (e) {}
+      }
     })
     .catch(function (err) {
       mount.innerHTML = '';

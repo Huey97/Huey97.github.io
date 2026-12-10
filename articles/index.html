@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-ui-lang="zh">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Writing — Song Hongyu</title>
+  <meta name="description" content="Song Hongyu 的文章与笔记：DuckDB、PostgreSQL、Lakebase 与湖仓架构。">
+  <meta name="theme-color" content="#FFFFFF" id="theme-color">
+  <link rel="icon" type="image/svg+xml" href="../favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <script>
+    (function () {
+      var d = document.documentElement;
+      try {
+        var t = localStorage.getItem('theme');
+        if (t !== 'dark' && t !== 'light') t = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        d.dataset.theme = t;
+      } catch (e) { d.dataset.theme = 'light'; }
+      var m = document.getElementById('theme-color');
+      if (m) m.setAttribute('content', d.dataset.theme === 'dark' ? '#191919' : '#FFFFFF');
+      try {
+        var l = localStorage.getItem('lang');
+        if (l !== 'en' && l !== 'zh') l = 'zh';
+        d.dataset.uiLang = l;
+        d.lang = 'zh-CN';
+      } catch (e) { d.dataset.uiLang = 'zh'; }
+    })();
+  </script>
+  <link rel="stylesheet" href="../css/style.css">
+  <link rel="stylesheet" href="../css/article.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">
+    <span data-lang="en">Skip to content</span>
+    <span data-lang="zh">跳到正文</span>
+  </a>
+
+  <header class="site-header" id="site-header">
+    <div class="container nav">
+      <a class="brand" href="../index.html" aria-label="Song Hongyu — home">
+        <span class="brand-mark" aria-hidden="true">H</span>
+        <span class="brand-name">Huey97</span>
+      </a>
+      <nav class="nav-links" id="nav-links" aria-label="Main">
+        <a href="../index.html"><span data-lang="en">Home</span><span data-lang="zh">首页</span></a>
+        <a href="index.html"><span data-lang="en">Writing</span><span data-lang="zh">文章</span></a>
+        <a href="../index.html#projects"><span data-lang="en">Projects</span><span data-lang="zh">项目</span></a>
+      </nav>
+      <div class="nav-actions">
+        <div class="lang-switch" role="group" aria-label="Language / 语言">
+          <button type="button" class="lang-btn" data-set-lang="en" aria-pressed="false">EN</button>
+          <button type="button" class="lang-btn" data-set-lang="zh" aria-pressed="true">中文</button>
+        </div>
+        <button type="button" class="icon-btn" id="theme-toggle" aria-label="切换到深色模式">
+          <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+          <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+        </button>
+        <button type="button" class="icon-btn menu-toggle" id="menu-toggle" aria-expanded="false" aria-controls="nav-links" aria-label="Open menu">
+          <svg class="icon-menu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+          <svg class="icon-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="writing-index-page" id="main" tabindex="-1">
+    <div class="container writing-index-container">
+      <header class="writing-index-head">
+        <h1>
+          <span data-lang="en">Writing</span>
+          <span data-lang="zh">文章与笔记</span>
+        </h1>
+        <p class="writing-index-intro">
+          <span data-lang="en">Two long reads, plus topic notes cut from the survey. Each note opens the matching section of the original article.</span>
+          <span data-lang="zh">两篇长文，加上一组从综述里拆出的主题笔记。每篇笔记都会跳到原文对应的章节。</span>
+        </p>
+      </header>
+
+      <section class="writing-group" aria-labelledby="writing-longform">
+        <h2 id="writing-longform"><span data-lang="en">Long reads</span><span data-lang="zh">长文</span></h2>
+        <div class="writing-rows">
+          <a class="writing-row" href="duckdb-postgres-lakehouse.html">
+            <h3>DuckDB 接入 PostgreSQL 与湖仓的几种方式</h3>
+            <p>pg_duckdb、pg_mooncake、rds_duckdb、Lakebase、开放表格式、Flink/Spark 与 Ray；附速览表、ADBC/Quack/Scales 与一手文档。</p>
+            <span class="row-meta">15 节 · 2026-12-10</span>
+          </a>
+          <a class="writing-row" href="databricks-lakebase.html">
+            <h3>Databricks Lakebase：把 PostgreSQL 事务接入湖仓</h3>
+            <p>Neon 的存算分离、LTAP 与 Lakehouse//RT、Synced Tables 与 CDF，以及评估和上线检查。</p>
+            <span class="row-meta">7 节 · 2026-12-10</span>
+          </a>
+        </div>
+      </section>
+
+      <section class="writing-group" aria-labelledby="writing-notes">
+        <h2 id="writing-notes"><span data-lang="en">Topic notes</span><span data-lang="zh">主题笔记</span></h2>
+        <div class="writing-rows">
+          <a class="writing-row" href="duckdb-postgres-lakehouse.html#sec-3">
+            <h3>rds_duckdb：WAL 与本地列存副本</h3>
+            <p>一条 SELECT 怎么进入 DuckDB，多个 PG 进程如何共用引擎，列存副本如何建立和增量更新。</p>
+            <span class="row-meta">综述章节 · rds_duckdb</span>
+          </a>
+          <a class="writing-row" href="duckdb-postgres-lakehouse.html#sec-7">
+            <h3>pg_duckdb：把 DuckDB 放进 PostgreSQL 之后</h3>
+            <p>路由与 Custom Scan、扫描 PG 表的成本、外部文件和 DuckDB 表的边界。</p>
+            <span class="row-meta">综述章节 · pg_duckdb</span>
+          </a>
+          <a class="writing-row" href="duckdb-postgres-lakehouse.html#sec-8">
+            <h3>pg_mooncake：从行存到 Iceberg 镜像</h3>
+            <p>Moonlink 如何接逻辑复制维护镜像，读路径为什么走本地 RPC，v0.3 有哪些限制。</p>
+            <span class="row-meta">综述章节 · pg_mooncake</span>
+          </a>
+          <a class="writing-row" href="duckdb-postgres-lakehouse.html#sec-9">
+            <h3>DuckDB 插件生态：连接器、湖表与 FDW</h3>
+            <p>postgres/ADBC/Quack、Iceberg/Delta/DuckLake，以及 PG 侧的外表与 CDC 项目。</p>
+            <span class="row-meta">综述章节 · 扩展生态</span>
+          </a>
+          <a class="writing-row" href="duckdb-postgres-lakehouse.html#sec-13">
+            <h3>Lakebase 的来源与存储路径</h3>
+            <p>Neon 的 Safekeeper/Pageserver，LTAP 怎样用查询快照把分析计算接进同一份事务存储。</p>
+            <span class="row-meta">综述章节 · Lakebase</span>
+          </a>
+          <a class="writing-row" href="duckdb-postgres-lakehouse.html#sec-19">
+            <h3>Flink、Kafka、Spark：各自解决哪一段</h3>
+            <p>事件重放、事件时间与检查点、批流 SQL 的分工，以及一条订单链路的例子。</p>
+            <span class="row-meta">综述章节 · 流处理</span>
+          </a>
+          <a class="writing-row" href="duckdb-postgres-lakehouse.html#sec-24">
+            <h3>PostgreSQL 近两年的版本与生态</h3>
+            <p>17/18/19 的关键改动，pgvector、Citus、备份与高可用这些工具各自的位置。</p>
+            <span class="row-meta">综述章节 · PostgreSQL</span>
+          </a>
+          <a class="writing-row" href="duckdb-postgres-lakehouse.html#sec-28">
+            <h3>Aurora 与 Neon：两种存算分离</h3>
+            <p>Aurora 把 redo 下沉到存储层，Neon 用 Safekeeper/Pageserver；湖表直查与分支各自怎么做。</p>
+            <span class="row-meta">综述章节 · Aurora / Neon</span>
+          </a>
+          <a class="writing-row" href="duckdb-postgres-lakehouse.html#sec-32">
+            <h3>腾讯 TDSQL 与 CloudBase</h3>
+            <p>分片 TDSQL、共享存储 TDSQL-C、DuckDB 加速，以及 CloudBase 的 PostgreSQL 应用后端。</p>
+            <span class="row-meta">综述章节 · 腾讯云</span>
+          </a>
+          <a class="writing-row" href="duckdb-postgres-lakehouse.html#sec-35">
+            <h3>从约束出发做架构选型</h3>
+            <p>报表拖慢事务、跨源联查、弹性环境、分片上限：每种约束对应哪类方案，成本落在哪里。</p>
+            <span class="row-meta">综述章节 · 选型</span>
+          </a>
+          <a class="writing-row" href="duckdb-postgres-lakehouse.html#sec-38">
+            <h3>Ray 与 Daft：异构批处理</h3>
+            <p>Task/Actor、Ray Data 的流水线、Daft 的 Swordfish/Flotilla，以及用 DuckDB 替换哪些阶段。</p>
+            <span class="row-meta">综述章节 · Ray</span>
+          </a>
+          <a class="writing-row" href="duckdb-postgres-lakehouse.html#sec-46">
+            <h3>ADBC、Quack 与 DuckDB Scales</h3>
+            <p>Arrow 原生访问、远程单写协议与跨节点 MPP 三条扩展路线。</p>
+            <span class="row-meta">综述附录 · 协议与 MPP</span>
+          </a>
+          <a class="writing-row" href="databricks-lakebase.html#sec-3">
+            <h3>Lakebase 的存储与查询路径</h3>
+            <p>事务存储、LTAP 快照读取、RT 的 Beta 范围，以及四条数据路径的分工。</p>
+            <span class="row-meta">Lakebase 深潜 · 第 3 节</span>
+          </a>
+        </div>
+      </section>
+
+      <p class="writing-index-foot">
+        <a href="../index.html#writing">← <span data-lang="en">Back to home</span><span data-lang="zh">返回首页</span></a>
+      </p>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-bottom">
+        <span>© 2026 Song Hongyu</span>
+        <span>
+          <a href="https://github.com/Huey97/Huey97.github.io" target="_blank" rel="noopener">
+            <span data-lang="en">Source</span>
+            <span data-lang="zh">源码</span>
+          </a>
+          <span class="footer-sep" aria-hidden="true">·</span>
+          <span data-lang="en">Built with GitHub Pages</span>
+          <span data-lang="zh">由 GitHub Pages 构建</span>
+        </span>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      var root = document.documentElement;
+      var themeMeta = document.getElementById('theme-color');
+      var themeBtn = document.getElementById('theme-toggle');
+      var langBtns = Array.prototype.slice.call(document.querySelectorAll('[data-set-lang]'));
+      var menuBtn = document.getElementById('menu-toggle');
+      var navLinks = document.getElementById('nav-links');
+      function lang() { return root.dataset.uiLang === 'zh' ? 'zh' : 'en'; }
+      function theme() { return root.dataset.theme === 'dark' ? 'dark' : 'light'; }
+      var lab = { en: { toDark: 'Switch to dark theme', toLight: 'Switch to light theme' }, zh: { toDark: '切换到深色模式', toLight: '切换到浅色模式' } };
+      function updateTheme() { if (themeBtn) themeBtn.setAttribute('aria-label', theme() === 'dark' ? lab[lang()].toLight : lab[lang()].toDark); }
+      if (themeBtn) themeBtn.addEventListener('click', function () {
+        var t = theme() === 'dark' ? 'light' : 'dark';
+        root.dataset.theme = t;
+        try { localStorage.setItem('theme', t); } catch (e) {}
+        if (themeMeta) themeMeta.setAttribute('content', t === 'dark' ? '#191919' : '#FFFFFF');
+        updateTheme();
+      });
+      langBtns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var l = btn.dataset.setLang === 'zh' ? 'zh' : 'en';
+          root.dataset.uiLang = l;
+          try { localStorage.setItem('lang', l); } catch (e) {}
+          langBtns.forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.setLang === l)); });
+          updateTheme();
+        });
+        btn.setAttribute('aria-pressed', String(btn.dataset.setLang === lang()));
+      });
+      if (menuBtn && navLinks) {
+        menuBtn.addEventListener('click', function () {
+          var open = navLinks.classList.toggle('open');
+          menuBtn.setAttribute('aria-expanded', String(open));
+        });
+        navLinks.addEventListener('click', function (e) { if (e.target.closest('a')) { navLinks.classList.remove('open'); menuBtn.setAttribute('aria-expanded', 'false'); } });
+        document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && navLinks.classList.contains('open')) { navLinks.classList.remove('open'); menuBtn.setAttribute('aria-expanded', 'false'); menuBtn.focus(); } });
+        document.addEventListener('click', function (e) { if (navLinks.classList.contains('open') && !e.target.closest('.site-header')) { navLinks.classList.remove('open'); menuBtn.setAttribute('aria-expanded', 'false'); } });
+      }
+      updateTheme();
+    })();
+  </script>
+</body>
+</html>

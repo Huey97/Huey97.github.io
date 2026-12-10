@@ -31,7 +31,7 @@ A bilingual, Notion-inspired personal site with a **real SQL playground**: Postg
 
 ## Highlights
 
-- **Inline SQL playground** — switch between PostgreSQL and DuckDB without leaving the page. Edit SQL and press **Run** (or `Ctrl/⌘ + Enter`). PostgreSQL runs on the **simple query protocol**, so multi-statement scripts and DDL work; SELECT results render as tables with right-aligned numerics.
+- **Inline SQL playground** — switch between PostgreSQL, DuckDB and SQLite without leaving the page. Edit SQL and press **Run** (or `Ctrl/⌘ + Enter`). PostgreSQL runs on the **simple query protocol**, so multi-statement scripts and DDL work; SELECT results render as tables with right-aligned numerics.
 - **Remote data, real queries** — the *Remote CSV* example fetches the Iris dataset from public mirrors and registers it inside DuckDB.
 - **Private by default** — queries execute locally inside WebAssembly; your data never leaves the page.
 - **Bilingual throughout** — EN / 中文 toggle for every piece of copy, including dynamic playground status text.
@@ -48,8 +48,9 @@ A bilingual, Notion-inspired personal site with a **real SQL playground**: Postg
 | --- | --- | --- |
 | PostgreSQL | [PGlite](https://github.com/electric-sql/pglite) 0.6.3 (WASM) | Uses the **simple query protocol** (`db.exec`), so `SELECT`, DDL and multi-statement scripts all work |
 | DuckDB | [DuckDB-WASM](https://duckdb.org/docs/api/wasm/overview) 1.32.0 (WASM) | Official EH bundle running in a Web Worker |
+| SQLite | [sql.js](https://github.com/sql-js/sql.js) 1.17.0 (WASM) | Full SQLite in the browser; multi-statement scripts and DDL run through `db.exec` |
 
-- Engines load from the fastest reachable npm mirror — `npmmirror` (China), `unpkg`, `jsDelivr` — with the copies under `vendor/` as an offline fallback.
+- Engines load from the fastest reachable npm mirror — `npmmirror` (China), `unpkg`, `jsDelivr` — with the copies under `vendor/` as an offline fallback. sql.js follows the same order and falls back to `vendor/sqljs/`.
 - The live editor sits in the hero and initializes when it enters the viewport; **Run**, the engine tabs and the sample chips also trigger initialization on demand.
 - Sample queries seed a small `query_log` table; results are capped at 200 rendered rows.
 - `Esc` leaves the editor, `Shift+Tab` moves focus out, `Tab` inserts two spaces.
@@ -65,6 +66,8 @@ A long survey of how DuckDB plugs into PostgreSQL and the lakehouse — pg_duckd
 **[Databricks Lakebase：把 PostgreSQL 事务接入湖仓](https://huey97.github.io/articles/databricks-lakebase.html)** · 2026-12-10 · 中文
 
 A focused deep dive on Databricks Lakebase: Neon's storage-compute separation, LTAP's storage-level transcoding, and the read paths — Lakehouse//RT, Synced Tables and CDF — with their visibility, permission and cost trade-offs.
+
+[More writing](https://huey97.github.io/articles/index.html) collects 13 topic notes that jump to the matching sections of the survey: rds_duckdb, pg_duckdb, pg_mooncake, the extension ecosystem, Lakebase, streaming, PostgreSQL releases, Aurora/Neon, Tencent, architecture trade-offs, Ray and the ADBC/Quack/MPP appendix.
 
 ## Featured tool — Spine EPUB Reader
 
@@ -94,6 +97,7 @@ HTML · CSS (custom properties, no framework) · vanilla JavaScript (ES2022) · 
 .
 ├── index.html              # Homepage, bilingual via data-lang spans
 ├── articles/
+│   ├── index.html                       # Writing index (long reads + topic notes)
 │   ├── duckdb-postgres-lakehouse.html   # Survey article shell
 │   ├── duckdb-postgres-lakehouse.md     # Survey source (role / background / trade-offs + references)
 │   ├── databricks-lakebase.html         # Lakebase deep-dive shell
@@ -106,6 +110,7 @@ HTML · CSS (custom properties, no framework) · vanilla JavaScript (ES2022) · 
 ├── vendor/
 │   ├── pglite/             # PGlite 0.6.3 + pglite.wasm / pglite.data (Apache-2.0)
 │   ├── duckdb/             # DuckDB-WASM 1.32.0 ESM bundle, EH wasm & worker (MIT)
+│   ├── sqljs/              # sql.js 1.17.0 sql-wasm.js / .wasm (MIT)
 │   └── marked/             # Marked 18.4.1 UMD build (MIT)
 ├── assets/                 # README screenshots
 └── favicon.svg
@@ -132,12 +137,13 @@ Large WASM files (DuckDB is ~33 MB) are not reliable to serve from GitHub Pages,
 
 - PostgreSQL — PGlite module from `npmmirror` (China) or `unpkg`, pinned to 0.6.3; its `.wasm` / `.data` assets resolve relative to the winning CDN.
 - DuckDB — module from `esm.sh` or `jsDelivr +esm`; worker and `.wasm` fetched in a staggered race across `jsDelivr` / `unpkg`, then instantiated from Blob URLs. This also avoids cross-origin worker restrictions.
-- Offline fallback — `vendor/pglite/` (0.6.3, Apache-2.0) and `vendor/duckdb/` (1.32.0, MIT) are used only if every CDN attempt fails.
+- SQLite — sql.js script and `.wasm` load from `npmmirror`, `unpkg` or `jsDelivr`, with `vendor/sqljs/` as the final fallback.
+- Offline fallback — `vendor/pglite/` (0.6.3, Apache-2.0), `vendor/duckdb/` (1.32.0, MIT) and `vendor/sqljs/` (1.17.0, MIT) are used only if every CDN attempt fails.
 - To upgrade, update the pinned versions in `js/playground.js` and re-copy the vendored files if you want the fallback in sync.
 - The *Remote CSV* sample needs network access to at least one of the configured CSV mirrors; everything else runs fully offline once the engine assets are cached.
 
 ## Credits
 
-PGlite © [Electric SQL](https://github.com/electric-sql/pglite) (Apache-2.0) · DuckDB-WASM © [DuckDB Foundation](https://github.com/duckdb/duckdb-wasm) (MIT) · [Apache Arrow](https://arrow.apache.org/) · [Marked](https://marked.js.org/) (MIT) · Typefaces: [Inter](https://rsms.me/inter/) and [IBM Plex Mono](https://www.ibm.com/plex/).
+PGlite © [Electric SQL](https://github.com/electric-sql/pglite) (Apache-2.0) · DuckDB-WASM © [DuckDB Foundation](https://github.com/duckdb/duckdb-wasm) (MIT) · sql.js © [sql-js](https://github.com/sql-js/sql.js) (MIT) · [Apache Arrow](https://arrow.apache.org/) · [Marked](https://marked.js.org/) (MIT) · Typefaces: [Inter](https://rsms.me/inter/) and [IBM Plex Mono](https://www.ibm.com/plex/).
 
 Site content and design © 2026 Song Hongyu. Code may be reused with attribution.

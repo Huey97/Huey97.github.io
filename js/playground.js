@@ -108,6 +108,10 @@
     pg: {
       monthly: "SELECT\n  to_char(created_at, 'YYYY-MM') AS month,\n  (count(*) FILTER (WHERE engine = 'duckdb'))::int AS duckdb_jobs,\n  round(percentile_cont(0.95) WITHIN GROUP (ORDER BY latency_ms)::numeric, 1)::float8 AS p95_ms\nFROM query_log\nGROUP BY 1\nORDER BY 1 DESC;",
       recent: "SELECT * FROM query_log\nORDER BY created_at DESC\nLIMIT 8;"
+    },
+    sqlite: {
+      monthly: "SELECT\n  substr(created_at, 1, 7) AS month,\n  sum(engine = 'duckdb') AS duckdb_jobs,\n  round(avg(latency_ms), 1) AS avg_ms\nFROM query_log\nGROUP BY 1\nORDER BY 1 DESC;",
+      recent: "SELECT * FROM query_log\nORDER BY created_at DESC\nLIMIT 8;"
     }
   };
 
@@ -116,12 +120,21 @@
       "CREATE TABLE query_log(created_at TIMESTAMP, engine VARCHAR, latency_ms DOUBLE);",
       "INSERT INTO query_log SELECT TIMESTAMP '2026-10-01' + INTERVAL (i % 80) DAY, CASE WHEN i % 3 = 0 THEN 'duckdb' ELSE 'postgres' END, 8 + (i * 37 % 90) / 10.0 FROM range(0, 240) t(i);"
     ],
-    pg: "CREATE TABLE query_log(created_at TIMESTAMP, engine TEXT, latency_ms DOUBLE PRECISION);\nINSERT INTO query_log SELECT TIMESTAMP '2026-10-01' + (i % 80) * INTERVAL '1 day', CASE WHEN i % 3 = 0 THEN 'duckdb' ELSE 'postgres' END, 8 + (i * 37 % 90) / 10.0 FROM generate_series(0, 239) AS i;"
+    pg: "CREATE TABLE query_log(created_at TIMESTAMP, engine TEXT, latency_ms DOUBLE PRECISION);\nINSERT INTO query_log SELECT TIMESTAMP '2026-10-01' + (i % 80) * INTERVAL '1 day', CASE WHEN i % 3 = 0 THEN 'duckdb' ELSE 'postgres' END, 8 + (i * 37 % 90) / 10.0 FROM generate_series(0, 239) AS i;",
+    sqlite: "CREATE TABLE query_log(created_at TEXT, engine TEXT, latency_ms REAL);\nWITH RECURSIVE i(n) AS (SELECT 0 UNION ALL SELECT n + 1 FROM i WHERE n < 239)\nINSERT INTO query_log\nSELECT date('2026-10-01', '+' || (n % 80) || ' days'),\n  CASE WHEN n % 3 = 0 THEN 'duckdb' ELSE 'postgres' END,\n  8 + (n * 37 % 90) / 10.0\nFROM i;"
   };
+
+  var SQLJS_SOURCES = [
+    'https://cdn.npmmirror.com/packages/sql.js/1.17.0/files/dist/',
+    'https://unpkg.com/sql.js@1.17.0/dist/',
+    'https://cdn.jsdelivr.net/npm/sql.js@1.17.0/dist/',
+    new URL('vendor/sqljs/', document.baseURI).href
+  ];
 
   var engines = {
     duckdb: { ready: false, promise: null, db: null, conn: null },
-    pg: { ready: false, promise: null, db: null }
+    pg: { ready: false, promise: null, db: null },
+    sqlite: { ready: false, promise: null, db: null }
   };
 
   var drafts = { duckdb: null, pg: null };
@@ -371,11 +384,43 @@
     engines.pg.db = db;
   }
 
+  function loadScript(src) {
+    return new Promise(function (resolve, reject) {
+      var s = document.createElement('script');
+      s.src = src;
+      s.async = true;
+      s.onload = resolve;
+      s.onerror = function () { reject(new Error('Script failed: ' + src)); };
+      document.head.appendChild(s);
+    });
+  }
+
+  async function initSqlite() {
+    var lastErr = null;
+    for (var i = 0; i < SQLJS_SOURCES.length; i++) {
+      var base = SQLJS_SOURCES[i];
+      try {
+        if (!window.initSqlJs) await loadScript(base + 'sql-wasm.js');
+        var SQLModule = await window.initSqlJs({
+          locateFile: function (file) { return base + file; }
+        });
+        var db = new SQLModule.Database();
+        db.exec(SEED.sqlite);
+        engines.sqlite.db = db;
+        return;
+      } catch (err) {
+        lastErr = err;
+      }
+    }
+    throw lastErr || new Error('Could not load sql.js');
+  }
+
   function ensureEngine(engine) {
     var st = engines[engine];
     if (st.ready) return Promise.resolve();
     if (!st.promise) {
-      st.promise = (engine === 'duckdb' ? initDuckDB() : initPGlite())
+      var initFn = engine === 'duckdb' ? initDuckDB : engine === 'sqlite' ? initSqlite : initPGlite;
+      st.promise = initFn()
         .then(function () { st.ready = true; })
         .catch(function (err) {
           st.promise = null;
@@ -438,6 +483,13 @@
         });
       });
       return { columns: names, rows: rows };
+    }
+    if (engine === 'sqlite') {
+      var res = engines.sqlite.db.exec(sql);
+      if (!res || !res.length) return { executed: true };
+      var last = res[res.length - 1];
+      if (!last.columns || !last.columns.length) return { executed: true };
+      return { columns: last.columns, rows: last.values };
     }
     // PostgreSQL always uses the simple query protocol (PGlite exec),
     // so single statements, multi-statement scripts and DDL all work.
@@ -531,6 +583,12 @@
         { key: 'monthly', label: l.sampleMonthly },
         { key: 'mix', label: l.sampleMix },
         { remote: true, label: l.sampleRemote }
+      ];
+    }
+    if (state.engine === 'sqlite') {
+      return [
+        { key: 'monthly', label: l.sampleMonthly },
+        { key: 'recent', label: l.sampleRecent }
       ];
     }
     return [
