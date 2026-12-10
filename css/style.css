@@ -320,7 +320,7 @@ html[data-ui-lang="zh"] [data-lang="en"] { display: none !important; }
 }
 
 html[data-ui-lang="zh"] .hero h1 {
-  font-size: min(66px, calc((100vw - 36px) / 14.8));
+  font-size: clamp(22px, calc((100vw - 36px) / 14.8), 66px);
   line-height: 1.14;
   letter-spacing: -0.015em;
   max-width: none;
