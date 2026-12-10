@@ -102,6 +102,14 @@
   <main id="main" tabindex="-1">
     <section class="hero" id="top">
       <div class="container">
+        <button type="button" class="announce" data-open-playground>
+          <span class="announce-tag">New</span>
+          <span data-lang="en">A live SQL playground — PostgreSQL &amp; DuckDB, right in your browser</span>
+          <span data-lang="zh">全新 SQL 演示——PostgreSQL 与 DuckDB 直接在浏览器里运行</span>
+          <svg class="announce-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M5 12h14"/><path d="M13 6l6 6-6 6"/>
+          </svg>
+        </button>
         <h1>
           <span data-lang="en">PostgreSQL &amp; DuckDB,<br>in depth.</span>
           <span data-lang="zh">深入 PostgreSQL 与 DuckDB。</span>
@@ -135,14 +143,16 @@
           </ul>
         </div>
 
-        <div class="hero-visual reveal">
+        <div class="hero-visual reveal" id="hero-visual" role="button" tabindex="0" aria-haspopup="dialog" aria-label="Open the live SQL playground" data-open-playground>
+          <span class="engine-chip engine-chip-a" aria-hidden="true"><span class="engine-dot engine-dot-pg"></span>PGlite · Postgres in WASM</span>
+          <span class="engine-chip engine-chip-b" aria-hidden="true"><span class="engine-dot engine-dot-duck"></span>DuckDB-WASM</span>
           <div class="window">
             <div class="window-bar">
               <span class="dot dot-r" aria-hidden="true"></span>
               <span class="dot dot-y" aria-hidden="true"></span>
               <span class="dot dot-g" aria-hidden="true"></span>
               <span class="window-title">query.sql — huey97</span>
-              <span class="window-badge">DuckDB</span>
+              <span class="window-badge"><span class="live-dot" aria-hidden="true"></span>DuckDB</span>
             </div>
             <div class="window-body">
               <aside class="window-side" aria-hidden="true">
@@ -178,6 +188,11 @@
               </div>
             </div>
           </div>
+          <span class="visual-cta">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>
+            <span data-lang="en">Open the live SQL editor</span>
+            <span data-lang="zh">打开在线 SQL 编辑器</span>
+          </span>
         </div>
       </div>
     </section>
@@ -420,6 +435,74 @@
     </div>
   </footer>
 
+  <div class="sql-overlay" id="sql-overlay" hidden>
+    <div class="sql-dialog" role="dialog" aria-modal="true" aria-labelledby="sql-title">
+      <header class="sql-head">
+        <div class="sql-head-left">
+          <h2 class="sql-title" id="sql-title">SQL Playground</h2>
+          <div class="sql-tabs" role="tablist" aria-label="SQL engine">
+            <button type="button" class="sql-tab" role="tab" data-engine="duckdb" aria-selected="true">
+              <span class="engine-dot engine-dot-duck" aria-hidden="true"></span>DuckDB
+            </button>
+            <button type="button" class="sql-tab" role="tab" data-engine="pg" aria-selected="false">
+              <span class="engine-dot engine-dot-pg" aria-hidden="true"></span>PostgreSQL
+            </button>
+          </div>
+        </div>
+        <div class="sql-head-right">
+          <span class="sql-status" id="sql-status" role="status" aria-live="polite"></span>
+          <button type="button" class="sql-close" id="sql-close" aria-label="Close playground">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
+              <path d="M6 6l12 12M18 6L6 18"/>
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <div class="sql-main">
+        <div class="sql-editor-pane">
+          <div class="sql-toolbar">
+            <span class="sql-file">query.sql</span>
+            <div class="sql-actions">
+              <button type="button" class="btn btn-outline btn-sm" id="sql-reset">
+                <span data-lang="en">Reset</span>
+                <span data-lang="zh">重置</span>
+              </button>
+              <button type="button" class="btn btn-primary btn-sm" id="sql-run">
+                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>
+                <span data-lang="en">Run</span>
+                <span data-lang="zh">执行</span>
+                <kbd class="sql-kbd" id="sql-kbd">Ctrl ↵</kbd>
+              </button>
+            </div>
+          </div>
+          <textarea id="sql-editor" class="sql-editor" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="SQL editor"></textarea>
+          <div class="sql-samples" id="sql-samples">
+            <span class="sql-samples-label">
+              <span data-lang="en">Try</span>
+              <span data-lang="zh">试试</span>
+            </span>
+          </div>
+        </div>
+        <div class="sql-results-pane" id="sql-results">
+          <div class="sql-empty">
+            <span data-lang="en">Run a query to see results.</span>
+            <span data-lang="zh">运行查询后在这里查看结果。</span>
+          </div>
+        </div>
+      </div>
+
+      <footer class="sql-foot">
+        <span>
+          <span data-lang="en">Powered by PGlite (PostgreSQL in WASM) and DuckDB-WASM — everything runs locally in your browser.</span>
+          <span data-lang="zh">由 PGlite（WASM 版 PostgreSQL）与 DuckDB-WASM 驱动——所有查询都在本地浏览器内执行。</span>
+        </span>
+        <span class="sql-foot-hint">Esc</span>
+      </footer>
+    </div>
+  </div>
+
   <script src="js/main.js" defer></script>
+  <script src="js/playground.js" defer></script>
 </body>
 </html>
