@@ -545,8 +545,8 @@ html[data-ui-lang="zh"] .project-top h3 { letter-spacing: -0.005em; }
 
 .prose-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 24px clamp(24px, 3vw, 40px);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px clamp(28px, 4vw, 56px);
   margin-top: 36px;
 }
 .prose-grid p {
