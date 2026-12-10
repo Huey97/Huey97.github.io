@@ -549,6 +549,7 @@ html[data-ui-lang="zh"] .project-top h3 { letter-spacing: -0.005em; }
   gap: 24px clamp(28px, 4vw, 56px);
   margin-top: 36px;
 }
+#about .prose-grid { margin-top: 0; }
 .prose-grid p {
   font-size: 15.5px;
   line-height: 1.75;
