@@ -15,14 +15,88 @@
   var tabs = Array.prototype.slice.call(document.querySelectorAll('.sql-tab'));
   var isMac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent || '');
 
-  var DUCKDB_URL = new URL('vendor/duckdb/duckdb-browser.mjs', document.baseURI).href;
-  var DUCKDB_BASE = new URL('vendor/duckdb/', document.baseURI).href;
-  var PGLITE_URL = new URL('vendor/pglite/index.js', document.baseURI).href;
+  var VENDOR_DUCKDB_MODULE = new URL('vendor/duckdb/duckdb-browser.mjs', document.baseURI).href;
+  var VENDOR_PGLITE_MODULE = new URL('vendor/pglite/index.js', document.baseURI).href;
+  var DUCKDB_MODULE_MIRRORS = [
+    'https://esm.sh/@duckdb/duckdb-wasm@1.32.0',
+    'https://cdn.jsdelivr.net/npm/@duckdb/duckdb-wasm@1.32.0/+esm'
+  ];
+  var DUCKDB_CDN_MIRRORS = [
+    'https://cdn.jsdelivr.net/npm/@duckdb/duckdb-wasm@1.32.0/dist/',
+    'https://unpkg.com/@duckdb/duckdb-wasm@1.32.0/dist/'
+  ];
+  var VENDOR_DUCKDB_BASE = new URL('vendor/duckdb/', document.baseURI).href;
+  var PGLITE_MODULE_MIRRORS = [
+    'https://cdn.npmmirror.com/packages/@electric-sql/pglite/0.6.3/files/dist/index.js',
+    'https://unpkg.com/@electric-sql/pglite@0.6.3/dist/index.js'
+  ];
   var REMOTE_CSVS = [
     'https://cdn.jsdelivr.net/gh/mwaskom/seaborn-data@master/iris.csv',
     'https://raw.githubusercontent.com/mwaskom/seaborn-data/master/iris.csv',
     'https://cdn.statically.io/gh/mwaskom/seaborn-data/master/iris.csv'
   ];
+
+  function importFirst(urls, timeoutMs) {
+    var attempts = urls.map(function (url) {
+      return Promise.race([
+        import(url),
+        new Promise(function (_, reject) {
+          setTimeout(function () { reject(new Error('Import timeout: ' + url)); }, timeoutMs);
+        })
+      ]);
+    });
+    return Promise.any(attempts);
+  }
+
+  function raceFetch(bases, name, timeoutMs) {
+    return new Promise(function (resolve, reject) {
+      var ended = false;
+      var pending = bases.length;
+      var ctrls = [];
+      var timers = [];
+
+      function finish(fn, val) {
+        if (ended) return;
+        ended = true;
+        timers.forEach(clearTimeout);
+        ctrls.forEach(function (c) { try { c.abort(); } catch (e) {} });
+        fn(val);
+      }
+
+      function attempt(i) {
+        if (ended) return;
+        var ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+        if (ctrl) ctrls.push(ctrl);
+        fetch(bases[i] + name, ctrl ? { signal: ctrl.signal } : undefined)
+          .then(function (res) {
+            if (!res.ok) throw new Error('HTTP ' + res.status + ' — ' + bases[i]);
+            return res.arrayBuffer();
+          })
+          .then(function (buf) { finish(resolve, buf); })
+          .catch(function (err) {
+            pending--;
+            if (pending === 0) {
+              finish(reject, new Error('Could not load ' + name + '. ' + (err && err.message ? err.message : '')));
+            }
+          });
+      }
+
+      attempt(0);
+      for (var i = 1; i < bases.length; i++) {
+        (function (idx) {
+          timers.push(setTimeout(function () { attempt(idx); }, idx * 1500));
+        })(i);
+      }
+      timers.push(setTimeout(function () {
+        finish(reject, new Error('Timed out loading ' + name));
+      }, timeoutMs));
+    });
+  }
+
+  function fetchAsset(name, timeoutMs) {
+    return raceFetch(DUCKDB_CDN_MIRRORS, name, timeoutMs)
+      .catch(function () { return raceFetch([VENDOR_DUCKDB_BASE], name, timeoutMs * 2); });
+  }
 
   var SQL = {
     duckdb: {
@@ -249,16 +323,27 @@
   }
 
   async function initDuckDB() {
-    var duckdb = await import(DUCKDB_URL);
-    var workerUrl = URL.createObjectURL(new Blob(
-      ['importScripts("' + DUCKDB_BASE + 'duckdb-browser-eh.worker.js");'],
-      { type: 'text/javascript' }
-    ));
+    var duckdb;
+    try {
+      duckdb = await importFirst(DUCKDB_MODULE_MIRRORS, 12000);
+    } catch (e) {
+      duckdb = await import(VENDOR_DUCKDB_MODULE);
+    }
+
+    var buffers = await Promise.all([
+      fetchAsset('duckdb-browser-eh.worker.js', 45000),
+      fetchAsset('duckdb-eh.wasm', 120000)
+    ]);
+
+    var workerUrl = URL.createObjectURL(new Blob([buffers[0]], { type: 'text/javascript' }));
+    var wasmUrl = URL.createObjectURL(new Blob([buffers[1]], { type: 'application/wasm' }));
     var worker = new Worker(workerUrl);
     var logger = duckdb.VoidLogger ? new duckdb.VoidLogger() : new duckdb.ConsoleLogger();
     var db = new duckdb.AsyncDuckDB(logger, worker);
-    await db.instantiate(DUCKDB_BASE + 'duckdb-eh.wasm', undefined);
+    await db.instantiate(wasmUrl, undefined);
+    URL.revokeObjectURL(wasmUrl);
     URL.revokeObjectURL(workerUrl);
+
     var conn = await db.connect();
     await conn.query(SEED.duckdb[0]);
     await conn.query(SEED.duckdb[1]);
@@ -267,8 +352,21 @@
   }
 
   async function initPGlite() {
-    var mod = await import(PGLITE_URL);
-    var db = await mod.PGlite.create();
+    var mod;
+    try {
+      mod = await importFirst(PGLITE_MODULE_MIRRORS, 10000);
+    } catch (e) {
+      mod = await import(VENDOR_PGLITE_MODULE);
+    }
+
+    var db;
+    try {
+      db = await mod.PGlite.create();
+    } catch (err) {
+      var fallback = await import(VENDOR_PGLITE_MODULE);
+      db = await fallback.PGlite.create();
+    }
+
     await db.exec(SEED.pg);
     engines.pg.db = db;
   }

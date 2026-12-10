@@ -31,11 +31,11 @@ A bilingual, Notion-inspired personal site with a **real SQL playground**: Postg
 
 - **Inline SQL playground** — switch between PostgreSQL and DuckDB without leaving the page. Edit SQL and press **Run** (or `Ctrl/⌘ + Enter`). PostgreSQL runs on the **simple query protocol**, so multi-statement scripts and DDL work; SELECT results render as tables with right-aligned numerics.
 - **Remote data, real queries** — the *Remote CSV* example fetches the Iris dataset from public mirrors and registers it inside DuckDB.
-- **Private by default** — both engines are self-hosted WebAssembly assets. Queries never leave the browser.
+- **Private by default** — queries execute locally inside WebAssembly; your data never leaves the page.
 - **Bilingual by construction** — EN / 中文 toggle for every piece of copy, including dynamic playground status text.
 - **Light & dark themes** — warm paper light theme and a matching warm-dark theme, persisted in `localStorage`.
 - **Real community work** — a merged DuckDB patch and two credited PostgreSQL bug reports, linked to upstream.
-- **Fast by default** — no frameworks, no bundler; engines load lazily only when the playground is about to be used.
+- **Resilient engine delivery** — engines load from the fastest reachable npm mirror (`npmmirror` / `unpkg` / `jsDelivr`), with vendored copies as an offline fallback.
 
 ## The playground
 
@@ -46,7 +46,7 @@ A bilingual, Notion-inspired personal site with a **real SQL playground**: Postg
 | PostgreSQL | [PGlite](https://github.com/electric-sql/pglite) 0.6.3 (WASM) | Uses the **simple query protocol** (`db.exec`), so `SELECT`, DDL and multi-statement scripts all work |
 | DuckDB | [DuckDB-WASM](https://duckdb.org/docs/api/wasm/overview) 1.32.0 (WASM) | Official EH bundle running in a Web Worker |
 
-- Both engines are **vendored** under `vendor/` with their upstream licenses — no CDN dependency at runtime.
+- Engines load from the fastest reachable npm mirror — `npmmirror` (China), `unpkg`, `jsDelivr` — with the copies under `vendor/` as an offline fallback.
 - The playground initializes lazily via `IntersectionObserver`, and `Run` also triggers initialization on demand.
 - Sample queries seed a small `query_log` table; results are capped at 200 rendered rows.
 - `Esc` leaves the editor, `Shift+Tab` moves focus out, `Tab` inserts two spaces.
@@ -103,14 +103,15 @@ MIME types for `.wasm` / `.mjs` must be served correctly; GitHub Pages and Pytho
 
 The site deploys itself: push to `main` and GitHub Pages publishes at **https://huey97.github.io**. Pages source is the repository root of `main` (Settings → Pages → Deploy from a branch).
 
-## Engine assets
+## Engine delivery
 
-The playground deliberately **self-hosts** its engines so it keeps working without relying on third-party CDNs:
+Large WASM files (DuckDB is ~33 MB) are not reliable to serve from GitHub Pages, which throttles big downloads. The playground therefore uses a **multi-mirror strategy**, and keeps the full engine copies in the repo as a last-resort fallback:
 
-- `vendor/pglite/` — PGlite 0.6.3, includes `pglite.wasm`, `pglite.data` and the upstream license (Apache-2.0).
-- `vendor/duckdb/` — DuckDB-WASM 1.32.0: bundled ESM module, `duckdb-eh.wasm`, and the EH web worker (MIT).
-- To upgrade, re-copy the corresponding files from the npm packages (`@electric-sql/pglite`, `@duckdb/duckdb-wasm`) and keep the license files.
-- The *Remote CSV* sample needs network access to at least one of the configured CSV mirrors; everything else runs fully offline once the assets are cached.
+- PostgreSQL — PGlite module from `npmmirror` (China) or `unpkg`, pinned to 0.6.3; its `.wasm` / `.data` assets resolve relative to the winning CDN.
+- DuckDB — module from `esm.sh` or `jsDelivr +esm`; worker and `.wasm` fetched in a staggered race across `jsDelivr` / `unpkg`, then instantiated from Blob URLs. This also avoids cross-origin worker restrictions.
+- Offline fallback — `vendor/pglite/` (0.6.3, Apache-2.0) and `vendor/duckdb/` (1.32.0, MIT) are used only if every CDN attempt fails.
+- To upgrade, update the pinned versions in `js/playground.js` and re-copy the vendored files if you want the fallback in sync.
+- The *Remote CSV* sample needs network access to at least one of the configured CSV mirrors; everything else runs fully offline once the engine assets are cached.
 
 ## Credits
 
