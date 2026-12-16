@@ -138,7 +138,7 @@
   function neutraliseLocalRefs(container) {
     container.querySelectorAll('a[href]').forEach(function (a) {
       var href = a.getAttribute('href');
-      if (/^(https?:|#|mailto:)/i.test(href)) return;
+      if (/^(https?:|#|mailto:)/i.test(href) || /\.html(?:#|$)/i.test(href)) return;
       var displayPath = href.replace(/^(\.\.\/)+/, '');
       var wrap = document.createElement('span');
       wrap.className = 'fd-ref';

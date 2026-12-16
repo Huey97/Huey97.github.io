@@ -4,12 +4,12 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Writing — Song Hongyu</title>
-  <meta name="description" content="Song Hongyu 的文章与笔记：DuckDB、PostgreSQL、Lakebase 与湖仓架构。">
+  <meta name="description" content="Song Hongyu 的文章与笔记：DuckDB、PostgreSQL、Lakebase、查询优化器与湖仓架构。">
   <meta name="theme-color" content="#FFFFFF" id="theme-color">
   <link rel="canonical" href="https://huey97.github.io/articles/">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Writing — Song Hongyu">
-  <meta property="og:description" content="Song Hongyu 的文章与笔记：DuckDB、PostgreSQL、Lakebase 与湖仓架构。">
+  <meta property="og:description" content="Song Hongyu 的文章与笔记：DuckDB、PostgreSQL、Lakebase、查询优化器与湖仓架构。">
   <meta property="og:url" content="https://huey97.github.io/articles/">
   <meta name="twitter:card" content="summary">
   <link rel="icon" type="image/svg+xml" href="../favicon.svg">
@@ -79,8 +79,8 @@
           <span data-lang="zh">文章与笔记</span>
         </h1>
         <p class="writing-index-intro">
-          <span data-lang="en">Two long reads, plus standalone topic notes. Every note opens as its own article.</span>
-          <span data-lang="zh">两篇长文，加上一组独立成篇的主题笔记。每篇笔记都是完整文章。</span>
+          <span data-lang="en">Three long reads, a query-optimization series, and standalone topic notes. Every entry opens as its own article.</span>
+          <span data-lang="zh">三篇长文、一组查询优化专题，以及独立成篇的主题笔记。每篇都是完整文章。</span>
         </p>
       </header>
 
@@ -96,6 +96,67 @@
             <h3>Databricks Lakebase：把 PostgreSQL 事务接入湖仓</h3>
             <p>Neon 的存算分离、LTAP 与 Lakehouse//RT、Synced Tables 与 CDF，以及评估和上线检查。</p>
             <span class="row-meta">7 节 · 2026-12-10</span>
+          </a>
+          <a class="writing-row" href="query-optimizer-tpch.html">
+            <h3>查询优化器：经典场景与 TPC-H 性能优化</h3>
+            <p>以 TPC-H 的 22 条查询为参照，拆开连接顺序、子查询去相关、聚合改写、分区裁剪、基数估计和执行模型上的真实收益与边界。</p>
+            <span class="row-meta">8 节 · 2026-12-16</span>
+          </a>
+        </div>
+      </section>
+
+      <section class="writing-group" aria-labelledby="writing-queryopt">
+        <h2 id="writing-queryopt"><span data-lang="en">Query optimization</span><span data-lang="zh">查询优化</span></h2>
+        <div class="writing-rows">
+          <a class="writing-row" href="notes/predicate-pushdown-projection.html">
+            <h3>谓词下推与列裁剪：先把不需要的数据挡在扫描前</h3>
+            <p>从 TPC-H Q1、Q3、Q6 看过滤与投影如何下推，以及哪些谓词会让下推失效。</p>
+            <span class="row-meta">查询优化 · TPC-H</span>
+          </a>
+          <a class="writing-row" href="notes/join-order-search.html">
+            <h3>连接顺序搜索：从 System R 到 DPhyp 与 Cascades</h3>
+            <p>TPC-H Q3、Q5、Q9 为什么对连接顺序敏感；动态规划、Cascades 和超图搜索各自解决哪一段。</p>
+            <span class="row-meta">查询优化 · TPC-H</span>
+          </a>
+          <a class="writing-row" href="notes/subquery-decorrelation.html">
+            <h3>子查询去相关：TPC-H Q4、Q17 为什么差几个数量级</h3>
+            <p>依赖连接怎样变成普通连接与分组聚合，WinMagic 和广义去嵌套各自改写哪一层。</p>
+            <span class="row-meta">查询优化 · TPC-H</span>
+          </a>
+          <a class="writing-row" href="notes/semijoin-antijoin.html">
+            <h3>半连接与反连接：EXISTS、IN 和 NULL 的边界</h3>
+            <p>只关心是否存在匹配时，为什么不能直接内连接；半连接策略与 NOT IN 的三值逻辑。</p>
+            <span class="row-meta">查询优化 · TPC-H</span>
+          </a>
+          <a class="writing-row" href="notes/aggregate-rewrite-winmagic.html">
+            <h3>聚合改写与物化：TPC-H Q17 的 WinMagic 视角</h3>
+            <p>从相关 avg 子查询到窗口聚合、提前聚合与物化视图，改写成立需要哪些前提。</p>
+            <span class="row-meta">查询优化 · TPC-H</span>
+          </a>
+          <a class="writing-row" href="notes/partition-pruning-dip.html">
+            <h3>分区裁剪、动态过滤与数据诱导谓词</h3>
+            <p>谓词只在维表上时，如何让事实表跳过分区与行组；diP、Trino 动态分区裁剪和 Spark AQE 的分工。</p>
+            <span class="row-meta">查询优化 · TPC-H</span>
+          </a>
+          <a class="writing-row" href="notes/cardinality-estimation.html">
+            <h3>基数估计与统计信息：TPC-H 很友好，JOB 不友好</h3>
+            <p>为什么 TPC-H 上的估计看起来总是很准；行数偏差如何改变连接顺序，单列、多列和跨表统计各能补多少。</p>
+            <span class="row-meta">查询优化 · TPC-H</span>
+          </a>
+          <a class="writing-row" href="notes/vectorized-compiled-execution.html">
+            <h3>向量化与编译执行：TPC-H Q1 的 CPU 账单</h3>
+            <p>Q1、Q3、Q6、Q9、Q18 上，向量化、编译执行与晚物化各自省下了什么，又在哪里互相反超。</p>
+            <span class="row-meta">查询优化 · TPC-H</span>
+          </a>
+          <a class="writing-row" href="notes/adaptive-learned-optimizer.html">
+            <h3>自适应执行与学习型优化器：从 AQE 到 Bao</h3>
+            <p>静态估计失误后，运行期重优化、hint 选择与计划排名能做什么；TPC-H 与真实负载各自的边界。</p>
+            <span class="row-meta">查询优化 · TPC-H</span>
+          </a>
+          <a class="writing-row" href="notes/explain-and-verification.html">
+            <h3>如何验证一次优化：EXPLAIN、基准与差分测试</h3>
+            <p>从 EXPLAIN ANALYZE、DuckDB profile 到 TLP、DQP，如何同时证明计划更快、结果没错。</p>
+            <span class="row-meta">查询优化 · TPC-H</span>
           </a>
         </div>
       </section>

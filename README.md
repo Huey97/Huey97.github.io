@@ -67,7 +67,11 @@ A long survey of how DuckDB plugs into PostgreSQL and the lakehouse — pg_duckd
 
 A focused deep dive on Databricks Lakebase: Neon's storage-compute separation, LTAP's storage-level transcoding, and the read paths — Lakehouse//RT, Synced Tables and CDF — with their visibility, permission and cost trade-offs.
 
-[More writing](https://huey97.github.io/articles/index.html) collects 11 standalone topic notes: pg_duckdb, pg_mooncake, the extension ecosystem, Lakebase, streaming, PostgreSQL releases, Aurora/Neon, architecture trade-offs, Ray and the ADBC/Quack/MPP appendix. Each note has its own page.
+**[查询优化器：经典场景与 TPC-H 性能优化](https://huey97.github.io/articles/query-optimizer-tpch.html)** · 2026-12-16 · 中文
+
+A TPC-H-centred study of query optimizers: join order, subquery decorrelation, aggregate rewrites, partition pruning and data-induced predicates, cardinality estimation, vectorized/compiled execution, adaptive and learned optimization, plus how to reproduce and verify the numbers.
+
+[More writing](https://huey97.github.io/articles/index.html) collects three long reads and 21 standalone notes: 10 query-optimization notes (predicate pushdown, join ordering, decorrelation, semijoin/antijoin, WinMagic, data-induced predicates, cardinality estimation, vectorized/compiled execution, adaptive/learned optimizers, verification) and 11 database/lakehouse notes (pg_duckdb, pg_mooncake, the extension ecosystem, Lakebase, streaming, PostgreSQL releases, Aurora/Neon, architecture trade-offs, Ray and the ADBC/Quack/MPP appendix). Each note has its own page.
 
 ## Featured tool — Spine EPUB Reader
 

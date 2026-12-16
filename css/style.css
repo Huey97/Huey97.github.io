@@ -1497,7 +1497,8 @@ html[data-ui-lang="zh"] .project-top h3 { letter-spacing: -0.005em; }
   gap: 14px;
 }
 .writing-card {
-  display: block;
+  display: flex;
+  flex-direction: column;
   padding: 26px 28px;
   border: 1px solid var(--border);
   border-radius: 12px;
@@ -1510,11 +1511,8 @@ html[data-ui-lang="zh"] .project-top h3 { letter-spacing: -0.005em; }
   transform: translateY(-2px);
   box-shadow: var(--shadow-card);
 }
-@media (min-width: 900px) {
-  .writing-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
-@media (min-width: 900px) and (max-width: 1000px) {
-  .writing-card h3 { font-size: 22px; }
+@media (min-width: 1000px) {
+  .writing-list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 .writing-card-head {
   display: flex;
@@ -1546,11 +1544,12 @@ html[data-ui-lang="zh"] .project-top h3 { letter-spacing: -0.005em; }
 .writing-card:hover .arrow { color: var(--text); transform: translate(2px, -2px); }
 .writing-card h3 {
   margin: 10px 0 8px;
-  font-size: 24px;
+  font-size: clamp(19px, 1.55vw, 22px);
   letter-spacing: -0.02em;
   line-height: 1.35;
 }
 .writing-card p {
+  flex: 1 1 auto;
   max-width: 72ch;
   font-size: 14.5px;
   line-height: 1.7;
